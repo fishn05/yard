@@ -1,0 +1,271 @@
+import type { BookingSummary, EquipmentDetail, VenueDetail } from "./types";
+
+export const DEMO_DATES = [
+  { date: "2026-12-18", label: "Dec 18 · More availability" },
+  { date: "2026-12-19", label: "Dec 19 · Busy date" },
+] as const;
+
+export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
+  {
+    id: "11111111-1111-4111-8111-111111111101",
+    slug: "palm-garden",
+    name: "Palm Garden",
+    city: "Cebu City",
+    category: "gardens",
+    imageUrl: "/images/172b2.png",
+    capacity: 120,
+    pricePerDayCentavos: 1_800_000,
+    bookedDates: ["2026-12-12", "2026-12-19", "2026-12-26"],
+    description:
+      "An open-air garden for celebrations, team gatherings and workshops. Bring your own suppliers and choose a layout that fits your event.",
+    address: "18 Banilad Road, Cebu City",
+    amenities: [
+      "Outdoor event area",
+      "Parking available",
+      "Restrooms",
+      "Flexible seating layout",
+    ],
+    supplier: {
+      id: "aaaa1111-1111-4111-8111-111111111101",
+      name: "Palm Garden Events",
+      contactEmail: "bookings@palmgarden.ph",
+    },
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111102",
+    slug: "the-daylight-loft",
+    name: "The Daylight Loft",
+    city: "Mandaue",
+    category: "lofts",
+    imageUrl: "/images/dccaa.png",
+    capacity: 60,
+    pricePerDayCentavos: 1_200_000,
+    bookedDates: ["2026-12-14", "2026-12-19", "2026-12-24"],
+    description:
+      "A bright, air-conditioned studio loft with floor-to-ceiling windows for workshops, brand launches, and intimate receptions.",
+    address: "42 A.S. Fortuna Street, Mandaue",
+    amenities: [
+      "Air-conditioned hall",
+      "High-speed Wi-Fi",
+      "Prep pantry",
+      "Loading elevator",
+    ],
+    supplier: {
+      id: "aaaa1111-1111-4111-8111-111111111102",
+      name: "Daylight Studios Cebu",
+      contactEmail: "hello@daylightloft.ph",
+    },
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111103",
+    slug: "canopy-pavilion",
+    name: "Canopy Pavilion",
+    city: "Lapu-Lapu",
+    category: "pavilions",
+    imageUrl: "/images/13a58.png",
+    capacity: 180,
+    pricePerDayCentavos: 2_400_000,
+    bookedDates: ["2026-12-15", "2026-12-20", "2026-12-27"],
+    description:
+      "A covered coastal pavilion built for conferences, milestone dinners, and large company town halls with unobstructed sightlines.",
+    address: "9 Punta Engaño Road, Lapu-Lapu",
+    amenities: [
+      "Covered open pavilion",
+      "Dedicated power hookup",
+      "On-site parking",
+      "Accessible restrooms",
+    ],
+    supplier: {
+      id: "aaaa1111-1111-4111-8111-111111111103",
+      name: "Mactan Pavilion Group",
+      contactEmail: "events@canopypavilion.ph",
+    },
+  },
+];
+
+export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
+  {
+    id: "22222222-2222-4222-8222-222222222201",
+    slug: "white-folding-chair",
+    name: "White folding chair",
+    city: "Mandaue",
+    imageUrl: "/images/92f0b.png",
+    category: "chairs",
+    serviceCities: ["Cebu City", "Mandaue", "Lapu-Lapu", "Talisay"],
+    unitLabel: "chair",
+    minOrderQuantity: 20,
+    quantityTotal: 180,
+    pricePerUnitCentavos: 3500,
+    remainingQuantity: 160,
+    reservedByDate: {
+      "2026-12-18": 20,
+      "2026-12-19": 180,
+    },
+    description:
+      "Lightweight white folding chairs for ceremonies, workshops and gatherings. Rent the number you need for a single event date.",
+    supplier: {
+      id: "bbbb2222-2222-4222-8222-222222222201",
+      name: "Cebu Event Rentals",
+      contactEmail: "dispatch@cebueventrentals.ph",
+    },
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222202",
+    slug: "canopy-tent-3x3",
+    name: "Canopy tent · 3 × 3 m",
+    city: "Mandaue",
+    imageUrl: "/images/46c22.png",
+    category: "tents",
+    serviceCities: ["Cebu City", "Mandaue", "Lapu-Lapu", "Talisay"],
+    unitLabel: "tent",
+    minOrderQuantity: 1,
+    quantityTotal: 8,
+    pricePerUnitCentavos: 150_000,
+    remainingQuantity: 6,
+    reservedByDate: {
+      "2026-12-18": 2,
+      "2026-12-19": 8,
+    },
+    description:
+      "Weather-resistant 3 × 3 m pop-up canopy tent with weighted bases for outdoor registration, catering, or shaded seating.",
+    supplier: {
+      id: "bbbb2222-2222-4222-8222-222222222201",
+      name: "Cebu Event Rentals",
+      contactEmail: "dispatch@cebueventrentals.ph",
+    },
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222203",
+    slug: "pa-sound-package",
+    name: "PA sound package",
+    city: "Cebu City",
+    imageUrl: "/images/a8f76.png",
+    category: "sound",
+    serviceCities: ["Cebu City", "Mandaue", "Lapu-Lapu"],
+    unitLabel: "package",
+    minOrderQuantity: 1,
+    quantityTotal: 4,
+    pricePerUnitCentavos: 450_000,
+    remainingQuantity: 3,
+    reservedByDate: {
+      "2026-12-18": 1,
+      "2026-12-19": 4,
+    },
+    description:
+      "Dual powered speakers on stands, 6-channel mixer, and two wireless microphones suitable for speeches and background music.",
+    supplier: {
+      id: "bbbb2222-2222-4222-8222-222222222202",
+      name: "Visayas Audio Supply",
+      contactEmail: "gear@visayasaudio.ph",
+    },
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222204",
+    slug: "led-lighting-kit",
+    name: "LED lighting kit",
+    city: "Cebu City",
+    imageUrl: "/images/942d5.png",
+    category: "lighting",
+    serviceCities: ["Cebu City", "Mandaue", "Talisay"],
+    unitLabel: "kit",
+    minOrderQuantity: 1,
+    quantityTotal: 6,
+    pricePerUnitCentavos: 200_000,
+    remainingQuantity: 5,
+    reservedByDate: {
+      "2026-12-18": 1,
+      "2026-12-19": 6,
+    },
+    description:
+      "Six warm-white and RGB par uplights with DMX controller and cabling for evening receptions and stage wash.",
+    supplier: {
+      id: "bbbb2222-2222-4222-8222-222222222202",
+      name: "Visayas Audio Supply",
+      contactEmail: "gear@visayasaudio.ph",
+    },
+  },
+];
+
+export const FIXTURE_BOOKINGS: ReadonlyArray<BookingSummary> = [
+  {
+    reference: "YRD-DEMO-V001",
+    listingType: "venue",
+    listingId: "11111111-1111-4111-8111-111111111101",
+    listingSlug: "palm-garden",
+    listingName: "Palm Garden",
+    imageUrl: "/images/172b2.png",
+    city: "Cebu City",
+    eventDate: "2026-12-18",
+    quantity: 1,
+    guestCount: 50,
+    deliveryCity: null,
+    organizerName: "Marco Reyes",
+    organizerEmail: "marco@cebuops.ph",
+    organizerPhone: "+63 917 555 0142",
+    organizerCompany: "Cebu Ops Collective",
+    notes: "Afternoon setup starting 2:00 PM.",
+    status: "confirmed",
+    subtotalCentavos: 1_800_000,
+    commissionCentavos: 180_000,
+    totalCentavos: 1_980_000,
+    createdAt: "2026-12-01T08:00:00.000Z",
+  },
+  {
+    reference: "YRD-DEMO-E001",
+    listingType: "equipment",
+    listingId: "22222222-2222-4222-8222-222222222201",
+    listingSlug: "white-folding-chair",
+    listingName: "White folding chair",
+    imageUrl: "/images/92f0b.png",
+    city: "Cebu City",
+    eventDate: "2026-12-18",
+    quantity: 50,
+    unitLabel: "chair",
+    guestCount: null,
+    deliveryCity: "Cebu City",
+    organizerName: "Marco Reyes",
+    organizerEmail: "marco@cebuops.ph",
+    organizerPhone: "+63 917 555 0142",
+    organizerCompany: "Cebu Ops Collective",
+    notes: "Deliver to Banilad gate.",
+    status: "confirmed",
+    subtotalCentavos: 175_000,
+    commissionCentavos: 17_500,
+    totalCentavos: 192_500,
+    createdAt: "2026-12-01T08:15:00.000Z",
+  },
+  {
+    reference: "YRD-DEMO-V002",
+    listingType: "venue",
+    listingId: "11111111-1111-4111-8111-111111111102",
+    listingSlug: "the-daylight-loft",
+    listingName: "The Daylight Loft",
+    imageUrl: "/images/dccaa.png",
+    city: "Mandaue",
+    eventDate: "2026-12-19",
+    quantity: 1,
+    guestCount: 40,
+    deliveryCity: null,
+    organizerName: "Clara Lim",
+    organizerEmail: "clara@mandauehub.ph",
+    organizerPhone: "+63 918 555 0199",
+    organizerCompany: null,
+    notes: null,
+    status: "cancelled",
+    subtotalCentavos: 1_200_000,
+    commissionCentavos: 120_000,
+    totalCentavos: 1_320_000,
+    createdAt: "2026-12-02T10:30:00.000Z",
+  },
+];
+
+export function getEquipmentRemainingForDate(
+  item: EquipmentDetail,
+  date?: string | null,
+): number | null {
+  if (!date) {
+    return null;
+  }
+  const reserved = item.reservedByDate?.[date] ?? 0;
+  return Math.max(0, item.quantityTotal - reserved);
+}
