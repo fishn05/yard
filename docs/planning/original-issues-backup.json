@@ -1,0 +1,176 @@
+{
+  "repository": "fishn05/yard",
+  "issues": [
+    {
+      "number": 1,
+      "node_id": "I_kwDOWESTL88AAAABk6XGuw",
+      "title": "[1/18] Docker Compose and env setup",
+      "body": "- Create `docker-compose.yml` (`postgres:16-alpine`, `TZ=Asia/Manila`, `PGTZ=Asia/Manila`, init scripts mounted)\\n- Add `.env.example` and `.env.local` template\\n- Add `db:up`, `db:down`, and `db:reset` scripts to `package.json`\\n\\nRef: `docs/architecture.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/1",
+      "updated_at": "2026-12-03T15:29:14Z"
+    },
+    {
+      "number": 2,
+      "node_id": "I_kwDOWESTL88AAAABk6XKAQ",
+      "title": "[2/18] PostgreSQL schema (db/schema.sql)",
+      "body": "- Create `db/schema.sql` with `suppliers`, `venues`, `equipment_items` (`service_cities`, `unit_label`, `min_order_quantity`), and `bookings`\\n- Add exclusive-arc `CHECK` and money integrity `CHECK` constraints on `bookings`\\n- Add partial unique index on `(venue_id, event_date)` for confirmed bookings, equipment stock index, and GIN index on `service_cities`\\n\\nRef: `docs/database.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/2",
+      "updated_at": "2026-12-03T15:29:16Z"
+    },
+    {
+      "number": 3,
+      "node_id": "I_kwDOWESTL88AAAABk6ayNQ",
+      "title": "[2/18] PostgreSQL schema (db/schema.sql)",
+      "body": "- Create `db/schema.sql` with `suppliers`, `venues`, `equipment_items` (`service_cities`, `unit_label`, `min_order_quantity`), and `bookings`\\n- Add exclusive-arc `CHECK` and money integrity `CHECK` constraints on `bookings`\\n- Add partial unique index on `(venue_id, event_date)` for confirmed bookings, equipment stock index, and GIN index on `service_cities`\\n\\nRef: `docs/database.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/3",
+      "updated_at": "2026-12-03T15:32:12Z"
+    },
+    {
+      "number": 4,
+      "node_id": "I_kwDOWESTL88AAAABk6a1CQ",
+      "title": "[3/18] Metro Cebu seed data (db/seed.sql)",
+      "body": "- Populate `db/seed.sql` with Metro Cebu suppliers (`Cebu City`, `Mandaue`, `Lapu-Lapu`, `Talisay`)\\n- Seed ~6 venues and ~6 equipment items across `chairs`, `tents`, `sound`, and `lighting`\\n- Seed `YRD-DEMO-*` pre-set bookings relative to `CURRENT_DATE`\\n\\nRef: `docs/database.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/4",
+      "updated_at": "2026-12-03T15:32:15Z"
+    },
+    {
+      "number": 5,
+      "node_id": "I_kwDOWESTL88AAAABk6a37g",
+      "title": "[4/18] Next.js config and Postgres pool",
+      "body": "- Disable `cacheComponents` and `partialPrefetching` in `next.config.ts`\\n- Add `src/shared/db/pool.ts` singleton `pg.Pool`\\n\\nRef: `docs/architecture.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/5",
+      "updated_at": "2026-12-03T15:32:17Z"
+    },
+    {
+      "number": 6,
+      "node_id": "I_kwDOWESTL88AAAABk6a7SA",
+      "title": "[5/18] Shared constants, formatting, and validation",
+      "body": "- Add `src/shared/lib/constants.ts` (Metro Cebu cities, equipment categories, 10% commission rate)\\n- Add `src/shared/lib/format.ts` (PHP centavos formatter, date label helpers)\\n- Add `src/shared/lib/validation.ts` (UUID, `YYYY-MM-DD`, and `searchParams` sanitizers)\\n- Add `src/shared/lib/cn.ts` (`clsx` + `tailwind-merge`)\\n\\nRef: `docs/architecture.md`, `docs/api.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/6",
+      "updated_at": "2026-12-03T15:32:19Z"
+    },
+    {
+      "number": 7,
+      "node_id": "I_kwDOWESTL88AAAABk6a-KA",
+      "title": "[6/18] App shell and GET /api/health",
+      "body": "- Build `src/shared/components/SiteHeader.tsx` and `SiteFooter.tsx` wired into `src/app/layout.tsx`\\n- Add `GET /api/health` (`src/app/api/health/route.ts`) running `SELECT 1`\\n\\nRef: `docs/architecture.md`, `docs/api.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/7",
+      "updated_at": "2026-12-03T15:32:21Z"
+    },
+    {
+      "number": 8,
+      "node_id": "I_kwDOWESTL88AAAABk6bA2Q",
+      "title": "[7/18] Local SVG listing assets",
+      "body": "- Create static SVG illustrations in `public/images/` for all seeded Metro Cebu venues and equipment items\\n\\nRef: `docs/architecture.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/8",
+      "updated_at": "2026-12-03T15:32:24Z"
+    },
+    {
+      "number": 9,
+      "node_id": "I_kwDOWESTL88AAAABk6bDoQ",
+      "title": "[8/18] Landing page (/)",
+      "body": "- Build `/` (`src/app/page.tsx`) with \"What do you need?\" and equal entry cards for Venue only, Equipment only, and Both (`flow=both`)\\n\\nRef: `docs/routes-and-flows.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/9",
+      "updated_at": "2026-12-03T15:32:26Z"
+    },
+    {
+      "number": 10,
+      "node_id": "I_kwDOWESTL88AAAABk6bGeQ",
+      "title": "[9/18] Venues data layer (src/features/venues/)",
+      "body": "- Create `src/features/venues/types.ts`, `queries.ts` (`listVenues`, `getVenueBySlug`, booked dates, unavailable count), and `index.ts`\\n\\nRef: `docs/architecture.md`, `docs/database.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/10",
+      "updated_at": "2026-12-03T15:32:28Z"
+    },
+    {
+      "number": 11,
+      "node_id": "I_kwDOWESTL88AAAABk6bJEw",
+      "title": "[10/18] Venues search page (/venues)",
+      "body": "- Build `VenueCard`, `VenueFilters` (date, city, min guests), `DemoDateChips`, and muted unavailable count\\n- Wire `/venues` (`src/app/venues/page.tsx`)\\n\\nRef: `docs/routes-and-flows.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/11",
+      "updated_at": "2026-12-03T15:32:30Z"
+    },
+    {
+      "number": 12,
+      "node_id": "I_kwDOWESTL88AAAABk6b3LQ",
+      "title": "[11/18] Venue detail page (/venues/[slug])",
+      "body": "- Build `VenueDetails` component showing amenities, capacity, supplier info, and booked-dates preview\\n- Wire `/venues/[slug]` (`src/app/venues/[slug]/page.tsx`)\\n\\nRef: `docs/routes-and-flows.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/12",
+      "updated_at": "2026-12-03T15:33:05Z"
+    },
+    {
+      "number": 13,
+      "node_id": "I_kwDOWESTL88AAAABk6b57w",
+      "title": "[12/18] Equipment data layer (src/features/equipment/)",
+      "body": "- Create `src/features/equipment/types.ts`, `queries.ts` (`listEquipment` with `service_cities` GIN filter & remaining stock calculation, `getEquipmentBySlug`), and `index.ts`\\n\\nRef: `docs/architecture.md`, `docs/database.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/13",
+      "updated_at": "2026-12-03T15:33:07Z"
+    },
+    {
+      "number": 14,
+      "node_id": "I_kwDOWESTL88AAAABk6b82Q",
+      "title": "[13/18] Equipment search page (/equipment)",
+      "body": "- Build `EquipmentCard`, `EquipmentFilters` (date, delivery city, category, quantity), and `DemoDateChips`\\n- Wire `/equipment` (`src/app/equipment/page.tsx`)\\n\\nRef: `docs/routes-and-flows.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/14",
+      "updated_at": "2026-12-03T15:33:09Z"
+    },
+    {
+      "number": 15,
+      "node_id": "I_kwDOWESTL88AAAABk6b_-g",
+      "title": "[14/18] Equipment detail page (/equipment/[slug])",
+      "body": "- Build `EquipmentDetails` showing `unit_label`, `min_order_quantity`, supplier info, and per-date remaining stock\\n- Wire `/equipment/[slug]` (`src/app/equipment/[slug]/page.tsx`)\\n\\nRef: `docs/routes-and-flows.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/15",
+      "updated_at": "2026-12-03T15:33:12Z"
+    },
+    {
+      "number": 16,
+      "node_id": "I_kwDOWESTL88AAAABk6cCvw",
+      "title": "[15/18] Booking validation and creation API (POST /api/bookings)",
+      "body": "- Build `src/features/bookings/validation.ts` (Zod schema for UUID, `Asia/Manila` past-date rejection, `min_order_quantity`)\\n- Build `src/features/bookings/queries.ts` transactional `FOR UPDATE` booking creation\\n- Wire `POST /api/bookings` (`src/app/api/bookings/route.ts`) returning `201` / `400` / `404` / `409`\\n\\nRef: `docs/api.md`, `docs/database.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/16",
+      "updated_at": "2026-12-03T15:33:14Z"
+    },
+    {
+      "number": 17,
+      "node_id": "I_kwDOWESTL88AAAABk6cGOQ",
+      "title": "[16/18] Shared booking form (BookingRequestForm)",
+      "body": "- Build `BookingRequestForm` client component with live subtotal + 10% commission calculation\\n- Embed in `/venues/[slug]` and `/equipment/[slug]`\\n\\nRef: `docs/routes-and-flows.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/17",
+      "updated_at": "2026-12-03T15:33:17Z"
+    },
+    {
+      "number": 18,
+      "node_id": "I_kwDOWESTL88AAAABk6cJFg",
+      "title": "[17/18] Booking confirmation and handoffs (/booking/confirmation)",
+      "body": "- Build `ConfirmationView` and `/booking/confirmation` (`src/app/booking/confirmation/page.tsx`)\\n- Show \"Next: Browse Equipment\" in `Both` flow carrying `date` & `city`\\n- Show \"Book more equipment for this date\" on equipment confirmations\\n\\nRef: `docs/routes-and-flows.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/18",
+      "updated_at": "2026-12-03T15:33:19Z"
+    },
+    {
+      "number": 19,
+      "node_id": "I_kwDOWESTL88AAAABk6cMEg",
+      "title": "[18/18] Demo bookings list, cancel, and reset",
+      "body": "- Build `DemoBookingsList` and `/bookings` (`src/app/bookings/page.tsx`)\\n- Add `PATCH /api/bookings/[ref]/cancel` to reopen dates/stock immediately\\n- Add `POST /api/demo/reset` wired to the header Reset Demo button\\n\\nRef: `docs/routes-and-flows.md`, `docs/api.md`",
+      "state": "open",
+      "html_url": "https://github.com/fishn05/yard/issues/19",
+      "updated_at": "2026-12-03T15:33:21Z"
+    }
+  ]
+}

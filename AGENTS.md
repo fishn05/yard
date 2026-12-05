@@ -15,3 +15,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Design system
+- Follow DESIGN.md at the repository root for UI color, type, spacing and components.
+- Use the exported CSS variables in src/app/design-tokens.css.
+- The Yard landing-page composition and content come from Figma frame 10:2; Airbnb tokens replace its original Apple styling.

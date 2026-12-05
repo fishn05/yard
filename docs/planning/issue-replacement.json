@@ -1,0 +1,330 @@
+{
+  "status": "published",
+  "repository": "fishn05/yard",
+  "replacementPolicy": "Edit the audited issues #20\u201332 in place; create integration and additional backend issues. Retain existing issue numbers and history. Delete no issues.",
+  "technicalNote": "6 layout, 7 integration, and 8 backend tickets. Fixtures and shared API contracts enable parallel work; final live integration requires the matching UI/API. No formal blocking links.",
+  "issues": [
+    {
+      "key": "site-shell",
+      "lane": "Layout",
+      "title": "[Layout] Shared shell, homepages, and How Yard works",
+      "body": "## Outcome\nDeliver the approved related screens as one cohesive layout task.\n\n## Scope\n- Build header/footer, marketplace tabs, mobile menu, and How Yard works.\n- Expose navigation links with date/city and optional flow=both context.\n- Build search bar variants, category links, featured cards and marketplace switching.\n- Render sample data through props; expose a search callback.\n\n## Acceptance\n- Links and active states are correct without requiring destination pages.\n- Mobile menu and keyboard focus work at desktop and mobile widths.\n- Venue and equipment modes display the right fields and cards.\n- Cards, photo crops and search controls adapt to mobile.\n\n## Delivery boundary\nOwn the responsive presentation and local interactions. Use representative fixture props and callbacks for server actions. Deliver desktop/mobile screenshots and keyboard checks. Completion does not require an API, SQL, or another page. Do not implement persistence in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:site-shell -->\n",
+      "existing_number": 20,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwbzA"
+    },
+    {
+      "key": "venue-search",
+      "lane": "Layout",
+      "title": "[Layout] Venue search and detail layouts",
+      "body": "## Outcome\nDeliver the approved related screens as one cohesive layout task.\n\n## Scope\n- Build result cards/count, date/city/guest controls, and clear-filters actions.\n- Provide loading, error, no-results and populated fixture states.\n- Build photo, amenities, location, supplier and price sections.\n- Render available/selected/unavailable dates from fixture props; expose selection callbacks and booking-form slot.\n\n## Acceptance\n- Filter changes emit the expected values through callbacks.\n- Every state is reviewable without a server.\n- Garden, loft and pavilion fixtures use the same reusable layout.\n- Unavailable dates cannot be selected and keyboard selection works.\n\n## Delivery boundary\nOwn the responsive presentation and local interactions. Use representative fixture props and callbacks for server actions. Deliver desktop/mobile screenshots and keyboard checks. Completion does not require an API, SQL, or another page. Do not implement persistence in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:venue-search -->\n",
+      "existing_number": 22,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwfdA"
+    },
+    {
+      "key": "equipment-search",
+      "lane": "Layout",
+      "title": "[Layout] Equipment search and detail layouts",
+      "body": "## Outcome\nDeliver the approved related screens as one cohesive layout task.\n\n## Scope\n- Build category, delivery-city, date and quantity controls, cards and stock indicators.\n- Provide direct-entry and optional venue-context variants with loading/error/no-stock fixtures.\n- Build shared detail layout for chairs, tents, sound and lighting.\n- Render supplier, delivery cities, stock and minimum-order fixture data; expose booking-form slot.\n\n## Acceptance\n- Controls emit filter values and preserve handoff context.\n- Direct entry does not claim a venue has already been booked.\n- All four categories fit the layout on desktop and mobile.\n- Unavailable, minimum-quantity and out-of-coverage states can be previewed.\n\n## Delivery boundary\nOwn the responsive presentation and local interactions. Use representative fixture props and callbacks for server actions. Deliver desktop/mobile screenshots and keyboard checks. Completion does not require an API, SQL, or another page. Do not implement persistence in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:equipment-search -->\n",
+      "existing_number": 25,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwmBA"
+    },
+    {
+      "key": "venue-booking",
+      "lane": "Layout",
+      "title": "[Layout] Venue and equipment booking form layouts",
+      "body": "## Outcome\nDeliver the approved related screens as one cohesive layout task.\n\n## Scope\n- Build date, guest count, organizer/contact fields, fee summary and submit states.\n- Provide client validation, pending, success and conflict fixtures; expose onSubmit payload.\n- Build date, quantity, delivery city, organizer fields and fee breakdown.\n- Expose submission callback and pending/validation/conflict fixture states.\n\n## Acceptance\n- Invalid fields have accessible inline feedback; entered values survive simulated failures.\n- Submission emits venue ID, event date, guest count and organizer fields; preview totals are visibly consistent.\n- Quantity and coverage feedback is accessible and entered data survives failure.\n- Payload includes equipment ID, date, quantity, delivery city and organizer fields.\n\n## Delivery boundary\nOwn the responsive presentation and local interactions. Use representative fixture props and callbacks for server actions. Deliver desktop/mobile screenshots and keyboard checks. Completion does not require an API, SQL, or another page. Do not implement persistence in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:venue-booking -->\n",
+      "existing_number": 24,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwkJw"
+    },
+    {
+      "key": "venue-confirmation",
+      "lane": "Layout",
+      "title": "[Layout] Venue and equipment confirmation layouts",
+      "body": "## Outcome\nDeliver the approved related screens as one cohesive layout task.\n\n## Scope\n- Build booking reference, venue/date/guests/contact/fee summary and status states.\n- Expose equipment handoff link with date/city and flow=both.\n- Build reference, listing, date, delivery city, quantity, contacts, totals and status.\n- Expose book-more link preserving event context.\n\n## Acceptance\n- Confirmed and cancelled fixtures render correctly.\n- Equipment remains optional and no automatic bundle is implied.\n- Chair, tent, sound and lighting fixtures render correctly.\n- Confirmed/cancelled states and navigation work without an API.\n\n## Delivery boundary\nOwn the responsive presentation and local interactions. Use representative fixture props and callbacks for server actions. Deliver desktop/mobile screenshots and keyboard checks. Completion does not require an API, SQL, or another page. Do not implement persistence in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:venue-confirmation -->\n",
+      "existing_number": 28,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwshQ"
+    },
+    {
+      "key": "booking-list",
+      "lane": "Layout",
+      "title": "[Layout] My bookings and cancellation layouts",
+      "body": "## Outcome\nDeliver the approved related screens as one cohesive layout task.\n\n## Scope\n- Build all/confirmed/cancelled tabs, venue/equipment rows and browse actions.\n- Provide loading/error/empty fixtures and cancellation callback.\n- Build venue/equipment confirmation dialogs and pending/success/error states.\n- Expose confirm/dismiss callbacks; keep dialog focus and return focus on close.\n\n## Acceptance\n- Rows show reference, date, guests or quantity, city, total and status.\n- Tabs and actions work with local data and keyboard navigation.\n- Cancel/dismiss never emits a confirmation action.\n- Repeated clicks during pending do not emit duplicate callbacks.\n\n## Delivery boundary\nOwn the responsive presentation and local interactions. Use representative fixture props and callbacks for server actions. Deliver desktop/mobile screenshots and keyboard checks. Completion does not require an API, SQL, or another page. Do not implement persistence in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:booking-list -->\n",
+      "existing_number": 30,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwxMg"
+    },
+    {
+      "key": "connect-discovery",
+      "lane": "Integration",
+      "title": "[Integration] Connect homepage discovery and search navigation",
+      "body": "## Outcome\nHomepage cards come from the catalog and search controls generate real URLs.\n\n## Scope\n- Load GET /api/venues and GET /api/equipment for the active marketplace.\n- Map catalog responses to card props and serialize date/city/guests/category/qty/flow into navigation.\n\n## Acceptance\n- Mocked success/empty/failure responses produce the expected page states.\n- Generated URLs preserve valid context; live catalog edits appear after refresh when the API is available.\n\n## Delivery boundary\nOwn UI-to-server wiring, URL state, response mapping, and loading/error behavior. Develop against the agreed API contract with a mock transport and a minimal component harness when a page or endpoint is absent. Verify request/response behavior independently; also smoke-test the real API when available. Final production paths must use the real server. Do not implement SQL or redesign page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:connect-discovery -->\n",
+      "existing_number": 21,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwdrg"
+    },
+    {
+      "key": "connect-venues",
+      "lane": "Integration",
+      "title": "[Integration] Connect venue search, details, and availability",
+      "body": "## Outcome\nVenue screens show server results for the current URL and selected date.\n\n## Scope\n- Wire venue list and slug endpoints to filters, detail props and calendar.\n- Preserve URL context; prevent older requests from overwriting newer filter results.\n\n## Acceptance\n- Contract tests cover filter serialization, 400/404/500 and no-results responses.\n- Booked dates and listing changes reflect fresh API responses.\n\n## Delivery boundary\nOwn UI-to-server wiring, URL state, response mapping, and loading/error behavior. Develop against the agreed API contract with a mock transport and a minimal component harness when a page or endpoint is absent. Verify request/response behavior independently; also smoke-test the real API when available. Final production paths must use the real server. Do not implement SQL or redesign page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:connect-venues -->\n",
+      "existing_number": 23,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwhgQ"
+    },
+    {
+      "key": "connect-equipment",
+      "lane": "Integration",
+      "title": "[Integration] Connect equipment search, details, and stock",
+      "body": "## Outcome\nEquipment screens show delivery coverage and date-specific remaining quantities.\n\n## Scope\n- Wire equipment list and slug endpoints to result/detail props and filters.\n- Support direct entry and optional venue handoff; invalidate stale responses after filter changes.\n\n## Acceptance\n- Requests use delivery city, date, category and qty correctly.\n- Mock stock/coverage changes, empty results and failures render correctly; real API smoke test when available.\n\n## Delivery boundary\nOwn UI-to-server wiring, URL state, response mapping, and loading/error behavior. Develop against the agreed API contract with a mock transport and a minimal component harness when a page or endpoint is absent. Verify request/response behavior independently; also smoke-test the real API when available. Final production paths must use the real server. Do not implement SQL or redesign page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:connect-equipment -->\n",
+      "existing_number": 26,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwn4w"
+    },
+    {
+      "key": "connect-venue-submit",
+      "lane": "Integration",
+      "title": "[Integration] Connect venue form submission and confirmation redirect",
+      "body": "## Outcome\nVenue submissions call the booking API and use the returned reference.\n\n## Scope\n- Map form values to POST /api/bookings with listingType=venue, quantity=1 and guestCount.\n- Handle pending, field errors, missing listing, conflict and success; navigate to /bookings/[ref].\n\n## Acceptance\n- Contract tests inspect payload and 201/400/404/409/500 handling.\n- Inputs survive failure; duplicate clicks are suppressed; server totals are authoritative.\n\n## Delivery boundary\nOwn UI-to-server wiring, URL state, response mapping, and loading/error behavior. Develop against the agreed API contract with a mock transport and a minimal component harness when a page or endpoint is absent. Verify request/response behavior independently; also smoke-test the real API when available. Final production paths must use the real server. Do not implement SQL or redesign page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:connect-venue-submit -->\n",
+      "existing_number": 27,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwqaQ"
+    },
+    {
+      "key": "connect-equipment-submit",
+      "lane": "Integration",
+      "title": "[Integration] Connect equipment submission and confirmation redirect",
+      "body": "## Outcome\nEquipment submissions reserve through the API and use the returned reference.\n\n## Scope\n- Map form values to POST /api/bookings with listingType=equipment, quantity and deliveryCity.\n- Handle pending, validation, stock/coverage conflict, missing listing and success navigation.\n\n## Acceptance\n- Contract tests cover exact payload and 201/400/404/409/500 responses.\n- Inputs survive failure and client totals never control persisted prices.\n\n## Delivery boundary\nOwn UI-to-server wiring, URL state, response mapping, and loading/error behavior. Develop against the agreed API contract with a mock transport and a minimal component harness when a page or endpoint is absent. Verify request/response behavior independently; also smoke-test the real API when available. Final production paths must use the real server. Do not implement SQL or redesign page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:connect-equipment-submit -->\n",
+      "existing_number": 29,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwueA"
+    },
+    {
+      "key": "connect-booking-reads",
+      "lane": "Integration",
+      "title": "[Integration] Connect confirmations and My bookings",
+      "body": "## Outcome\nBooking summaries and history can be reconstructed from server responses.\n\n## Scope\n- Wire GET /api/bookings/[ref] and GET /api/bookings?status=all|confirmed|cancelled.\n- Choose venue/equipment confirmation by listingType, preserve handoff context and render not-found/loading/error/empty states.\n\n## Acceptance\n- A direct reference URL renders from the response without localStorage or prior navigation.\n- Status tabs request the correct data and confirmation totals use server values.\n\n## Delivery boundary\nOwn UI-to-server wiring, URL state, response mapping, and loading/error behavior. Develop against the agreed API contract with a mock transport and a minimal component harness when a page or endpoint is absent. Verify request/response behavior independently; also smoke-test the real API when available. Final production paths must use the real server. Do not implement SQL or redesign page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:connect-booking-reads -->\n",
+      "existing_number": 31,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQwzWw"
+    },
+    {
+      "key": "connect-cancellation",
+      "lane": "Integration",
+      "title": "[Integration] Connect cancellation and refresh affected views",
+      "body": "## Outcome\nConfirmed cancellation updates booking status and refreshes availability.\n\n## Scope\n- Wire dialog confirmation to PATCH /api/bookings/[ref]/cancel.\n- Refresh confirmation/list state and affected availability after success; preserve state on failure.\n\n## Acceptance\n- Mock 200, repeated cancellation, 400/404/500 and pending clicks.\n- A live smoke test shows the cancelled record retained and freed date/quantity after a fresh query.\n\n## Delivery boundary\nOwn UI-to-server wiring, URL state, response mapping, and loading/error behavior. Develop against the agreed API contract with a mock transport and a minimal component harness when a page or endpoint is absent. Verify request/response behavior independently; also smoke-test the real API when available. Final production paths must use the real server. Do not implement SQL or redesign page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:connect-cancellation -->\n"
+    },
+    {
+      "key": "postgres-setup",
+      "lane": "Backend",
+      "title": "[Backend] PostgreSQL schema, seeds, connection, and health",
+      "body": "## Outcome\nA fresh checkout can prepare and query the agreed database.\n\n## Scope\n- Add repeatable schema/seed commands, environment example, pooled pg connection and GET /api/health.\n- Implement suppliers, venues, equipment_items and bookings per docs/database.md, including guest_count and delivery_city.\n- Enforce exclusive listing reference, positive quantities, money checks and unique confirmed venue/date index.\n\n## Acceptance\n- Fresh setup produces deterministic listing fixtures and documented commands.\n- Health returns 200 when reachable and 503 when unavailable; schema rejects invalid records.\n\n## Delivery boundary\nOwn PostgreSQL persistence and HTTP behavior. Verify with a disposable PostgreSQL database and direct HTTP requests; no frontend is required. Use the agreed schema and isolated fixtures, reusing shared setup when available. Coordinate shared route/schema changes. Do not build page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:postgres-setup -->\n",
+      "existing_number": 32,
+      "expected_node_id": "I_kwDOWESTL88AAAABlQw1Vw"
+    },
+    {
+      "key": "venue-api",
+      "lane": "Backend",
+      "title": "[Backend] Venue catalog, details, and availability API",
+      "body": "## Outcome\nVenue search and calendar data come from parameterized SQL.\n\n## Scope\n- Implement GET /api/venues and GET /api/venues/[slug] with date/city/guests filters.\n- Return supplier/listing data and confirmed booked dates; exclude occupied dates in filtered search.\n\n## Acceptance\n- HTTP + PostgreSQL checks cover capacity, city/date filters, cancelled reservations, invalid filters and missing slugs.\n- Direct database changes appear in fresh responses; failures do not leak SQL details.\n\n## Delivery boundary\nOwn PostgreSQL persistence and HTTP behavior. Verify with a disposable PostgreSQL database and direct HTTP requests; no frontend is required. Use the agreed schema and isolated fixtures, reusing shared setup when available. Coordinate shared route/schema changes. Do not build page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:venue-api -->\n"
+    },
+    {
+      "key": "equipment-api",
+      "lane": "Backend",
+      "title": "[Backend] Equipment catalog, details, and stock API",
+      "body": "## Outcome\nEquipment discovery uses coverage and remaining stock from PostgreSQL.\n\n## Scope\n- Implement GET /api/equipment and GET /api/equipment/[slug].\n- Filter delivery city using service_cities; compute stock as total minus confirmed quantity for the date; support category/qty.\n\n## Acceptance\n- Cross-city delivery is included when covered; cancelled quantities do not consume stock.\n- Validate filters and test insufficient stock, missing slug, unknown city and safe database failures.\n\n## Delivery boundary\nOwn PostgreSQL persistence and HTTP behavior. Verify with a disposable PostgreSQL database and direct HTTP requests; no frontend is required. Use the agreed schema and isolated fixtures, reusing shared setup when available. Coordinate shared route/schema changes. Do not build page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:equipment-api -->\n"
+    },
+    {
+      "key": "venue-create-api",
+      "lane": "Backend",
+      "title": "[Backend] Venue booking transaction and validation",
+      "body": "## Outcome\nConcurrent venue reservations cannot book the same date twice.\n\n## Scope\n- Implement venue handler behind POST /api/bookings; validate real Manila dates, guest count, capacity, listing and contacts.\n- Calculate price/10% fee on server; persist guest_count/reference/contact details.\n- Lock venue row, recheck availability, insert and commit; preserve equipment handler boundary.\n\n## Acceptance\n- Real PostgreSQL concurrency test yields one 201 and one 409 for the same venue/date.\n- 400/404/500 behavior is contract compliant; invalid payloads and manipulated totals cannot corrupt booking rows.\n\n## Delivery boundary\nOwn PostgreSQL persistence and HTTP behavior. Verify with a disposable PostgreSQL database and direct HTTP requests; no frontend is required. Use the agreed schema and isolated fixtures, reusing shared setup when available. Coordinate shared route/schema changes. Do not build page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:venue-create-api -->\n"
+    },
+    {
+      "key": "equipment-create-api",
+      "lane": "Backend",
+      "title": "[Backend] Equipment booking transaction and validation",
+      "body": "## Outcome\nConcurrent equipment reservations cannot exceed remaining stock.\n\n## Scope\n- Implement equipment handler behind POST /api/bookings with date, quantity, minimum-order and delivery-coverage validation.\n- Lock equipment row, recompute remaining stock, calculate server price/10% fee and persist delivery_city/reference/contact details.\n- Preserve venue handler boundary and use parameterized transaction queries.\n\n## Acceptance\n- Concurrent requests cannot exceed stock; conflicts return 409 and leave no partial booking.\n- Validate unsupported city, invalid quantities/dates, missing listing and safe rollback on failure.\n\n## Delivery boundary\nOwn PostgreSQL persistence and HTTP behavior. Verify with a disposable PostgreSQL database and direct HTTP requests; no frontend is required. Use the agreed schema and isolated fixtures, reusing shared setup when available. Coordinate shared route/schema changes. Do not build page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:equipment-create-api -->\n"
+    },
+    {
+      "key": "booking-read-api",
+      "lane": "Backend",
+      "title": "[Backend] Booking detail and status-filtered list API",
+      "body": "## Outcome\nConfirmations and history can be loaded entirely from PostgreSQL.\n\n## Scope\n- Implement GET /api/bookings/[ref] and GET /api/bookings with status=all|confirmed|cancelled.\n- Join listing/supplier information and return listingType, reference, dates, guestCount/deliveryCity, contacts, status and persisted money values.\n\n## Acceptance\n- Seeded venue and equipment bookings return complete summaries; cancelled history remains readable.\n- Invalid filter/ref returns 400, unknown ref 404; empty list is valid; no UI or booking-creation endpoint is required for tests.\n- Document the shared demo dataset scope; this is not private authenticated booking history.\n\n## Delivery boundary\nOwn PostgreSQL persistence and HTTP behavior. Verify with a disposable PostgreSQL database and direct HTTP requests; no frontend is required. Use the agreed schema and isolated fixtures, reusing shared setup when available. Coordinate shared route/schema changes. Do not build page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:booking-read-api -->\n"
+    },
+    {
+      "key": "cancel-api",
+      "lane": "Backend",
+      "title": "[Backend] Idempotent cancellation and restored availability",
+      "body": "## Outcome\nCancellation retains booking history and frees only the selected reservation.\n\n## Scope\n- Implement PATCH /api/bookings/[ref]/cancel with an atomic status update.\n- Return the current cancelled booking on repeated cancellation; derive availability only from confirmed rows.\n\n## Acceptance\n- Venue cancellation frees its date; equipment cancellation restores exactly the reserved quantity.\n- Repeated/concurrent cancellation cannot restore twice; other bookings remain unchanged; invalid/missing refs return 400/404.\n\n## Delivery boundary\nOwn PostgreSQL persistence and HTTP behavior. Verify with a disposable PostgreSQL database and direct HTTP requests; no frontend is required. Use the agreed schema and isolated fixtures, reusing shared setup when available. Coordinate shared route/schema changes. Do not build page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:cancel-api -->\n"
+    },
+    {
+      "key": "demo-reset",
+      "lane": "Backend",
+      "title": "[Backend] Demo reset and PostgreSQL data-flow walkthrough",
+      "body": "## Outcome\nThe demonstration can return to a known state and explain persistence.\n\n## Scope\n- Implement explicitly enabled local/demo POST /api/demo/reset and restore deterministic seeded reservation rows and statuses transactionally.\n- Remove newly created demo reservations, repair cancelled seed rows and retain listing fixtures.\n- Document browser \u2192 API \u2192 parameterized SQL \u2192 PostgreSQL \u2192 response with before/after inspection commands.\n\n## Acceptance\n- After bookings/cancellations, repeated reset produces the same rows/statuses/availability.\n- Reset is unavailable without explicit demo enablement and fails safely; direct HTTP/SQL verification needs no frontend.\n\n## Delivery boundary\nOwn PostgreSQL persistence and HTTP behavior. Verify with a disposable PostgreSQL database and direct HTTP requests; no frontend is required. Use the agreed schema and isolated fixtures, reusing shared setup when available. Coordinate shared route/schema changes. Do not build page layouts in this ticket.\n\n## Shared contract\n- Approved Yard designs: https://www.figma.com/design/LdGRnkbp9j46JQiJWro2uK/Untitled?node-id=43-635. Follow DESIGN.md and exported design tokens.\n- Target request/response contract: https://github.com/fishn05/yard/blob/main/docs/api.md; keep fixtures consistent with it.\n- Venue and equipment reservations remain separate. No accounts, payments, reviews, messaging, supplier dashboards, or forced bundles.\n- PostgreSQL is the final source of truth. Server calculates integer-centavo prices and the 10% fee; event dates use Asia/Manila.\n\n## Coordination\nNo formal blocking relationships. Layout and backend work can proceed in parallel; integration can start against contract fixtures. Live end-to-end verification requires the corresponding UI and API to be available. Issue numbers are not an implementation order.\n\n<!-- yard-split:demo-reset -->\n"
+    }
+  ],
+  "published_issues": [
+    {
+      "key": "site-shell",
+      "lane": "Layout",
+      "number": 20,
+      "node_id": "I_kwDOWESTL88AAAABlQwbzA",
+      "title": "[Layout] Shared shell, homepages, and How Yard works",
+      "url": "https://github.com/fishn05/yard/issues/20"
+    },
+    {
+      "key": "venue-search",
+      "lane": "Layout",
+      "number": 22,
+      "node_id": "I_kwDOWESTL88AAAABlQwfdA",
+      "title": "[Layout] Venue search and detail layouts",
+      "url": "https://github.com/fishn05/yard/issues/22"
+    },
+    {
+      "key": "equipment-search",
+      "lane": "Layout",
+      "number": 25,
+      "node_id": "I_kwDOWESTL88AAAABlQwmBA",
+      "title": "[Layout] Equipment search and detail layouts",
+      "url": "https://github.com/fishn05/yard/issues/25"
+    },
+    {
+      "key": "venue-booking",
+      "lane": "Layout",
+      "number": 24,
+      "node_id": "I_kwDOWESTL88AAAABlQwkJw",
+      "title": "[Layout] Venue and equipment booking form layouts",
+      "url": "https://github.com/fishn05/yard/issues/24"
+    },
+    {
+      "key": "venue-confirmation",
+      "lane": "Layout",
+      "number": 28,
+      "node_id": "I_kwDOWESTL88AAAABlQwshQ",
+      "title": "[Layout] Venue and equipment confirmation layouts",
+      "url": "https://github.com/fishn05/yard/issues/28"
+    },
+    {
+      "key": "booking-list",
+      "lane": "Layout",
+      "number": 30,
+      "node_id": "I_kwDOWESTL88AAAABlQwxMg",
+      "title": "[Layout] My bookings and cancellation layouts",
+      "url": "https://github.com/fishn05/yard/issues/30"
+    },
+    {
+      "key": "connect-discovery",
+      "lane": "Integration",
+      "number": 21,
+      "node_id": "I_kwDOWESTL88AAAABlQwdrg",
+      "title": "[Integration] Connect homepage discovery and search navigation",
+      "url": "https://github.com/fishn05/yard/issues/21"
+    },
+    {
+      "key": "connect-venues",
+      "lane": "Integration",
+      "number": 23,
+      "node_id": "I_kwDOWESTL88AAAABlQwhgQ",
+      "title": "[Integration] Connect venue search, details, and availability",
+      "url": "https://github.com/fishn05/yard/issues/23"
+    },
+    {
+      "key": "connect-equipment",
+      "lane": "Integration",
+      "number": 26,
+      "node_id": "I_kwDOWESTL88AAAABlQwn4w",
+      "title": "[Integration] Connect equipment search, details, and stock",
+      "url": "https://github.com/fishn05/yard/issues/26"
+    },
+    {
+      "key": "connect-venue-submit",
+      "lane": "Integration",
+      "number": 27,
+      "node_id": "I_kwDOWESTL88AAAABlQwqaQ",
+      "title": "[Integration] Connect venue form submission and confirmation redirect",
+      "url": "https://github.com/fishn05/yard/issues/27"
+    },
+    {
+      "key": "connect-equipment-submit",
+      "lane": "Integration",
+      "number": 29,
+      "node_id": "I_kwDOWESTL88AAAABlQwueA",
+      "title": "[Integration] Connect equipment submission and confirmation redirect",
+      "url": "https://github.com/fishn05/yard/issues/29"
+    },
+    {
+      "key": "connect-booking-reads",
+      "lane": "Integration",
+      "number": 31,
+      "node_id": "I_kwDOWESTL88AAAABlQwzWw",
+      "title": "[Integration] Connect confirmations and My bookings",
+      "url": "https://github.com/fishn05/yard/issues/31"
+    },
+    {
+      "key": "connect-cancellation",
+      "lane": "Integration",
+      "number": 33,
+      "node_id": "I_kwDOWESTL88AAAABlRAjmA",
+      "title": "[Integration] Connect cancellation and refresh affected views",
+      "url": "https://github.com/fishn05/yard/issues/33"
+    },
+    {
+      "key": "postgres-setup",
+      "lane": "Backend",
+      "number": 32,
+      "node_id": "I_kwDOWESTL88AAAABlQw1Vw",
+      "title": "[Backend] PostgreSQL schema, seeds, connection, and health",
+      "url": "https://github.com/fishn05/yard/issues/32"
+    },
+    {
+      "key": "venue-api",
+      "lane": "Backend",
+      "number": 34,
+      "node_id": "I_kwDOWESTL88AAAABlRAorg",
+      "title": "[Backend] Venue catalog, details, and availability API",
+      "url": "https://github.com/fishn05/yard/issues/34"
+    },
+    {
+      "key": "equipment-api",
+      "lane": "Backend",
+      "number": 35,
+      "node_id": "I_kwDOWESTL88AAAABlRArWA",
+      "title": "[Backend] Equipment catalog, details, and stock API",
+      "url": "https://github.com/fishn05/yard/issues/35"
+    },
+    {
+      "key": "venue-create-api",
+      "lane": "Backend",
+      "number": 36,
+      "node_id": "I_kwDOWESTL88AAAABlRAtjQ",
+      "title": "[Backend] Venue booking transaction and validation",
+      "url": "https://github.com/fishn05/yard/issues/36"
+    },
+    {
+      "key": "equipment-create-api",
+      "lane": "Backend",
+      "number": 37,
+      "node_id": "I_kwDOWESTL88AAAABlRAwEw",
+      "title": "[Backend] Equipment booking transaction and validation",
+      "url": "https://github.com/fishn05/yard/issues/37"
+    },
+    {
+      "key": "booking-read-api",
+      "lane": "Backend",
+      "number": 38,
+      "node_id": "I_kwDOWESTL88AAAABlRAyaA",
+      "title": "[Backend] Booking detail and status-filtered list API",
+      "url": "https://github.com/fishn05/yard/issues/38"
+    },
+    {
+      "key": "cancel-api",
+      "lane": "Backend",
+      "number": 39,
+      "node_id": "I_kwDOWESTL88AAAABlRA0fw",
+      "title": "[Backend] Idempotent cancellation and restored availability",
+      "url": "https://github.com/fishn05/yard/issues/39"
+    },
+    {
+      "key": "demo-reset",
+      "lane": "Backend",
+      "number": 40,
+      "node_id": "I_kwDOWESTL88AAAABlRA3Dw",
+      "title": "[Backend] Demo reset and PostgreSQL data-flow walkthrough",
+      "url": "https://github.com/fishn05/yard/issues/40"
+    }
+  ]
+}

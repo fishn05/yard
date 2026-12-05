@@ -1,0 +1,368 @@
+{
+  "status": "complete",
+  "repository": "fishn05/yard",
+  "updated": [
+    {
+      "key": "site-shell",
+      "lane": "Layout",
+      "number": 20,
+      "node_id": "I_kwDOWESTL88AAAABlQwbzA",
+      "title": "[Layout] Shared shell, homepages, and How Yard works",
+      "url": "https://github.com/fishn05/yard/issues/20"
+    },
+    {
+      "key": "venue-search",
+      "lane": "Layout",
+      "number": 22,
+      "node_id": "I_kwDOWESTL88AAAABlQwfdA",
+      "title": "[Layout] Venue search and detail layouts",
+      "url": "https://github.com/fishn05/yard/issues/22"
+    },
+    {
+      "key": "equipment-search",
+      "lane": "Layout",
+      "number": 25,
+      "node_id": "I_kwDOWESTL88AAAABlQwmBA",
+      "title": "[Layout] Equipment search and detail layouts",
+      "url": "https://github.com/fishn05/yard/issues/25"
+    },
+    {
+      "key": "venue-booking",
+      "lane": "Layout",
+      "number": 24,
+      "node_id": "I_kwDOWESTL88AAAABlQwkJw",
+      "title": "[Layout] Venue and equipment booking form layouts",
+      "url": "https://github.com/fishn05/yard/issues/24"
+    },
+    {
+      "key": "venue-confirmation",
+      "lane": "Layout",
+      "number": 28,
+      "node_id": "I_kwDOWESTL88AAAABlQwshQ",
+      "title": "[Layout] Venue and equipment confirmation layouts",
+      "url": "https://github.com/fishn05/yard/issues/28"
+    },
+    {
+      "key": "booking-list",
+      "lane": "Layout",
+      "number": 30,
+      "node_id": "I_kwDOWESTL88AAAABlQwxMg",
+      "title": "[Layout] My bookings and cancellation layouts",
+      "url": "https://github.com/fishn05/yard/issues/30"
+    },
+    {
+      "key": "connect-discovery",
+      "lane": "Integration",
+      "number": 21,
+      "node_id": "I_kwDOWESTL88AAAABlQwdrg",
+      "title": "[Integration] Connect homepage discovery and search navigation",
+      "url": "https://github.com/fishn05/yard/issues/21"
+    },
+    {
+      "key": "connect-venues",
+      "lane": "Integration",
+      "number": 23,
+      "node_id": "I_kwDOWESTL88AAAABlQwhgQ",
+      "title": "[Integration] Connect venue search, details, and availability",
+      "url": "https://github.com/fishn05/yard/issues/23"
+    },
+    {
+      "key": "connect-equipment",
+      "lane": "Integration",
+      "number": 26,
+      "node_id": "I_kwDOWESTL88AAAABlQwn4w",
+      "title": "[Integration] Connect equipment search, details, and stock",
+      "url": "https://github.com/fishn05/yard/issues/26"
+    },
+    {
+      "key": "connect-venue-submit",
+      "lane": "Integration",
+      "number": 27,
+      "node_id": "I_kwDOWESTL88AAAABlQwqaQ",
+      "title": "[Integration] Connect venue form submission and confirmation redirect",
+      "url": "https://github.com/fishn05/yard/issues/27"
+    },
+    {
+      "key": "connect-equipment-submit",
+      "lane": "Integration",
+      "number": 29,
+      "node_id": "I_kwDOWESTL88AAAABlQwueA",
+      "title": "[Integration] Connect equipment submission and confirmation redirect",
+      "url": "https://github.com/fishn05/yard/issues/29"
+    },
+    {
+      "key": "connect-booking-reads",
+      "lane": "Integration",
+      "number": 31,
+      "node_id": "I_kwDOWESTL88AAAABlQwzWw",
+      "title": "[Integration] Connect confirmations and My bookings",
+      "url": "https://github.com/fishn05/yard/issues/31"
+    },
+    {
+      "key": "postgres-setup",
+      "lane": "Backend",
+      "number": 32,
+      "node_id": "I_kwDOWESTL88AAAABlQw1Vw",
+      "title": "[Backend] PostgreSQL schema, seeds, connection, and health",
+      "url": "https://github.com/fishn05/yard/issues/32"
+    }
+  ],
+  "created": [
+    {
+      "key": "connect-cancellation",
+      "lane": "Integration",
+      "number": 33,
+      "node_id": "I_kwDOWESTL88AAAABlRAjmA",
+      "title": "[Integration] Connect cancellation and refresh affected views",
+      "url": "https://github.com/fishn05/yard/issues/33"
+    },
+    {
+      "key": "venue-api",
+      "lane": "Backend",
+      "number": 34,
+      "node_id": "I_kwDOWESTL88AAAABlRAorg",
+      "title": "[Backend] Venue catalog, details, and availability API",
+      "url": "https://github.com/fishn05/yard/issues/34"
+    },
+    {
+      "key": "equipment-api",
+      "lane": "Backend",
+      "number": 35,
+      "node_id": "I_kwDOWESTL88AAAABlRArWA",
+      "title": "[Backend] Equipment catalog, details, and stock API",
+      "url": "https://github.com/fishn05/yard/issues/35"
+    },
+    {
+      "key": "venue-create-api",
+      "lane": "Backend",
+      "number": 36,
+      "node_id": "I_kwDOWESTL88AAAABlRAtjQ",
+      "title": "[Backend] Venue booking transaction and validation",
+      "url": "https://github.com/fishn05/yard/issues/36"
+    },
+    {
+      "key": "equipment-create-api",
+      "lane": "Backend",
+      "number": 37,
+      "node_id": "I_kwDOWESTL88AAAABlRAwEw",
+      "title": "[Backend] Equipment booking transaction and validation",
+      "url": "https://github.com/fishn05/yard/issues/37"
+    },
+    {
+      "key": "booking-read-api",
+      "lane": "Backend",
+      "number": 38,
+      "node_id": "I_kwDOWESTL88AAAABlRAyaA",
+      "title": "[Backend] Booking detail and status-filtered list API",
+      "url": "https://github.com/fishn05/yard/issues/38"
+    },
+    {
+      "key": "cancel-api",
+      "lane": "Backend",
+      "number": 39,
+      "node_id": "I_kwDOWESTL88AAAABlRA0fw",
+      "title": "[Backend] Idempotent cancellation and restored availability",
+      "url": "https://github.com/fishn05/yard/issues/39"
+    },
+    {
+      "key": "demo-reset",
+      "lane": "Backend",
+      "number": 40,
+      "node_id": "I_kwDOWESTL88AAAABlRA3Dw",
+      "title": "[Backend] Demo reset and PostgreSQL data-flow walkthrough",
+      "url": "https://github.com/fishn05/yard/issues/40"
+    }
+  ],
+  "deleted_in_this_revision": [],
+  "previously_deleted_originals": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "remaining_issues": [
+    {
+      "key": "site-shell",
+      "lane": "Layout",
+      "number": 20,
+      "node_id": "I_kwDOWESTL88AAAABlQwbzA",
+      "title": "[Layout] Shared shell, homepages, and How Yard works",
+      "url": "https://github.com/fishn05/yard/issues/20"
+    },
+    {
+      "key": "venue-search",
+      "lane": "Layout",
+      "number": 22,
+      "node_id": "I_kwDOWESTL88AAAABlQwfdA",
+      "title": "[Layout] Venue search and detail layouts",
+      "url": "https://github.com/fishn05/yard/issues/22"
+    },
+    {
+      "key": "equipment-search",
+      "lane": "Layout",
+      "number": 25,
+      "node_id": "I_kwDOWESTL88AAAABlQwmBA",
+      "title": "[Layout] Equipment search and detail layouts",
+      "url": "https://github.com/fishn05/yard/issues/25"
+    },
+    {
+      "key": "venue-booking",
+      "lane": "Layout",
+      "number": 24,
+      "node_id": "I_kwDOWESTL88AAAABlQwkJw",
+      "title": "[Layout] Venue and equipment booking form layouts",
+      "url": "https://github.com/fishn05/yard/issues/24"
+    },
+    {
+      "key": "venue-confirmation",
+      "lane": "Layout",
+      "number": 28,
+      "node_id": "I_kwDOWESTL88AAAABlQwshQ",
+      "title": "[Layout] Venue and equipment confirmation layouts",
+      "url": "https://github.com/fishn05/yard/issues/28"
+    },
+    {
+      "key": "booking-list",
+      "lane": "Layout",
+      "number": 30,
+      "node_id": "I_kwDOWESTL88AAAABlQwxMg",
+      "title": "[Layout] My bookings and cancellation layouts",
+      "url": "https://github.com/fishn05/yard/issues/30"
+    },
+    {
+      "key": "connect-discovery",
+      "lane": "Integration",
+      "number": 21,
+      "node_id": "I_kwDOWESTL88AAAABlQwdrg",
+      "title": "[Integration] Connect homepage discovery and search navigation",
+      "url": "https://github.com/fishn05/yard/issues/21"
+    },
+    {
+      "key": "connect-venues",
+      "lane": "Integration",
+      "number": 23,
+      "node_id": "I_kwDOWESTL88AAAABlQwhgQ",
+      "title": "[Integration] Connect venue search, details, and availability",
+      "url": "https://github.com/fishn05/yard/issues/23"
+    },
+    {
+      "key": "connect-equipment",
+      "lane": "Integration",
+      "number": 26,
+      "node_id": "I_kwDOWESTL88AAAABlQwn4w",
+      "title": "[Integration] Connect equipment search, details, and stock",
+      "url": "https://github.com/fishn05/yard/issues/26"
+    },
+    {
+      "key": "connect-venue-submit",
+      "lane": "Integration",
+      "number": 27,
+      "node_id": "I_kwDOWESTL88AAAABlQwqaQ",
+      "title": "[Integration] Connect venue form submission and confirmation redirect",
+      "url": "https://github.com/fishn05/yard/issues/27"
+    },
+    {
+      "key": "connect-equipment-submit",
+      "lane": "Integration",
+      "number": 29,
+      "node_id": "I_kwDOWESTL88AAAABlQwueA",
+      "title": "[Integration] Connect equipment submission and confirmation redirect",
+      "url": "https://github.com/fishn05/yard/issues/29"
+    },
+    {
+      "key": "connect-booking-reads",
+      "lane": "Integration",
+      "number": 31,
+      "node_id": "I_kwDOWESTL88AAAABlQwzWw",
+      "title": "[Integration] Connect confirmations and My bookings",
+      "url": "https://github.com/fishn05/yard/issues/31"
+    },
+    {
+      "key": "connect-cancellation",
+      "lane": "Integration",
+      "number": 33,
+      "node_id": "I_kwDOWESTL88AAAABlRAjmA",
+      "title": "[Integration] Connect cancellation and refresh affected views",
+      "url": "https://github.com/fishn05/yard/issues/33"
+    },
+    {
+      "key": "postgres-setup",
+      "lane": "Backend",
+      "number": 32,
+      "node_id": "I_kwDOWESTL88AAAABlQw1Vw",
+      "title": "[Backend] PostgreSQL schema, seeds, connection, and health",
+      "url": "https://github.com/fishn05/yard/issues/32"
+    },
+    {
+      "key": "venue-api",
+      "lane": "Backend",
+      "number": 34,
+      "node_id": "I_kwDOWESTL88AAAABlRAorg",
+      "title": "[Backend] Venue catalog, details, and availability API",
+      "url": "https://github.com/fishn05/yard/issues/34"
+    },
+    {
+      "key": "equipment-api",
+      "lane": "Backend",
+      "number": 35,
+      "node_id": "I_kwDOWESTL88AAAABlRArWA",
+      "title": "[Backend] Equipment catalog, details, and stock API",
+      "url": "https://github.com/fishn05/yard/issues/35"
+    },
+    {
+      "key": "venue-create-api",
+      "lane": "Backend",
+      "number": 36,
+      "node_id": "I_kwDOWESTL88AAAABlRAtjQ",
+      "title": "[Backend] Venue booking transaction and validation",
+      "url": "https://github.com/fishn05/yard/issues/36"
+    },
+    {
+      "key": "equipment-create-api",
+      "lane": "Backend",
+      "number": 37,
+      "node_id": "I_kwDOWESTL88AAAABlRAwEw",
+      "title": "[Backend] Equipment booking transaction and validation",
+      "url": "https://github.com/fishn05/yard/issues/37"
+    },
+    {
+      "key": "booking-read-api",
+      "lane": "Backend",
+      "number": 38,
+      "node_id": "I_kwDOWESTL88AAAABlRAyaA",
+      "title": "[Backend] Booking detail and status-filtered list API",
+      "url": "https://github.com/fishn05/yard/issues/38"
+    },
+    {
+      "key": "cancel-api",
+      "lane": "Backend",
+      "number": 39,
+      "node_id": "I_kwDOWESTL88AAAABlRA0fw",
+      "title": "[Backend] Idempotent cancellation and restored availability",
+      "url": "https://github.com/fishn05/yard/issues/39"
+    },
+    {
+      "key": "demo-reset",
+      "lane": "Backend",
+      "number": 40,
+      "node_id": "I_kwDOWESTL88AAAABlRA3Dw",
+      "title": "[Backend] Demo reset and PostgreSQL data-flow walkthrough",
+      "url": "https://github.com/fishn05/yard/issues/40"
+    }
+  ]
+}
