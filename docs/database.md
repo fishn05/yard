@@ -71,6 +71,8 @@ One booking table shared across both venue and equipment flows.
 | `equipment_id` | `UUID` | `REFERENCES equipment_items(id) ON DELETE RESTRICT` |
 | `event_date` | `DATE` | `NOT NULL` |
 | `quantity` | `INTEGER` | `NOT NULL DEFAULT 1` |
+| `guest_count` | `INTEGER` | required positive integer for venue bookings, null for equipment |
+| `delivery_city` | `TEXT` | required non-empty delivery city for equipment bookings, null for venues |
 | `status` | `TEXT` | `NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled'))` |
 | `organizer_name` | `TEXT` | `NOT NULL` |
 | `organizer_company` | `TEXT` | nullable |
