@@ -6,13 +6,22 @@ import {
   Armchair,
   Building2,
   CalendarDays,
+  Heart,
   Layers,
   MapPin,
   Package,
   Search,
+  Star,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  FAVORITES_STORAGE_KEY,
+  STORAGE_SYNC_EVENT,
+  toggleFavorite,
+} from "@/lib/booking-draft";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   buildContextQuery,
   EQUIPMENT_CATEGORIES,
@@ -43,6 +52,42 @@ export interface HomeDiscoveryProps {
   onSearch?: (payload: HomeSearchEvent) => void;
 }
 
+const subscribeNoop = () => () => {};
+const getServerToday = () => "";
+
+const subscribeStorage = (onStoreChange: () => void): (() => void) => {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  window.addEventListener(STORAGE_SYNC_EVENT, onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener(STORAGE_SYNC_EVENT, onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+};
+
+const getFavoritesSnapshot = (): string => {
+  if (typeof window === "undefined") {
+    return "[]";
+  }
+  try {
+    return window.sessionStorage.getItem(FAVORITES_STORAGE_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+};
+
+const getServerFavoritesSnapshot = (): string => "[]";
+
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function HomeDiscovery({
   venues,
   equipment,
@@ -51,6 +96,7 @@ export function HomeDiscovery({
 }: HomeDiscoveryProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<DiscoveryTab>(initialTab);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const [venueCity, setVenueCity] = useState<MetroCebuCity | "">("");
   const [venueDate, setVenueDate] = useState("");
@@ -61,13 +107,31 @@ export function HomeDiscovery({
   const [equipCategory, setEquipCategory] = useState<EquipmentCategory | "">("");
   const [qty, setQty] = useState("1");
 
+  const today = useSyncExternalStore(subscribeNoop, getTodayIsoDate, getServerToday);
+  const rawFavorites = useSyncExternalStore(
+    subscribeStorage,
+    getFavoritesSnapshot,
+    getServerFavoritesSnapshot,
+  );
+  const favoriteIds = useMemo(() => {
+    try {
+      const parsed: unknown = JSON.parse(rawFavorites);
+      return Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }, [rawFavorites]);
   const isEquipmentMode = activeTab === "equipment";
+  const parsedGuests = Number.parseInt(guests, 10);
+  const safeGuests = Number.isFinite(parsedGuests) && parsedGuests > 0 ? parsedGuests : undefined;
+  const parsedQty = Number.parseInt(qty, 10);
+  const safeQty = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : 1;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isEquipmentMode) {
-      const parsedQty = Number.parseInt(qty, 10);
-      const safeQty = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : 1;
       const payload: HomeSearchEvent = {
         mode: "equipment",
         city: equipCity,
@@ -86,8 +150,6 @@ export function HomeDiscovery({
       return;
     }
 
-    const parsedGuests = Number.parseInt(guests, 10);
-    const safeGuests = Number.isFinite(parsedGuests) && parsedGuests > 0 ? parsedGuests : undefined;
     const payload: HomeSearchEvent = {
       mode: activeTab,
       city: venueCity,
@@ -118,7 +180,22 @@ export function HomeDiscovery({
     const nextIndex =
       event.key === "ArrowRight" ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
     setActiveTab(tabs[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
   };
+
+  const venueContextQuery = buildContextQuery({
+    city: venueCity || null,
+    date: venueDate || null,
+    guests: safeGuests ?? null,
+    flow: activeTab === "both" ? "both" : null,
+  });
+
+  const equipContextQuery = buildContextQuery({
+    city: equipCity || null,
+    date: equipDate || null,
+    category: equipCategory || null,
+    qty: safeQty > 1 ? safeQty : null,
+  });
 
   return (
     <main id="main-content">
@@ -137,8 +214,12 @@ export function HomeDiscovery({
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
                 type="button"
                 role="tab"
+                tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
                 className="marketplace-tab"
                 data-active={selected}
@@ -155,67 +236,84 @@ export function HomeDiscovery({
           })}
         </div>
 
+        {activeTab === "both" ? (
+          <div className="itinerary-banner plan-both-steps" role="note" aria-label="Plan both workflow steps">
+            <span className="plan-both-step" data-active="true">
+              <span className="plan-both-step-num" aria-hidden="true">1</span>
+              <span>Pick a venue</span>
+            </span>
+            <span className="plan-both-step-sep" aria-hidden="true">→</span>
+            <span className="plan-both-step">
+              <span className="plan-both-step-num" aria-hidden="true">2</span>
+              <span>Carry date &amp; city to equipment</span>
+            </span>
+            <span className="plan-both-step-sep" aria-hidden="true">→</span>
+            <span className="plan-both-step">
+              <span className="plan-both-step-num" aria-hidden="true">3</span>
+              <span>Book each separately</span>
+            </span>
+          </div>
+        ) : null}
+
         <form className="search-bar-pill" onSubmit={handleSubmit} aria-label="Search marketplace">
           {isEquipmentMode ? (
             <>
-              <label className="search-segment">
+              <div className="search-segment">
                 <MapPin size={20} className="search-segment-icon" aria-hidden="true" />
                 <span className="search-segment-text">
                   <span className="search-segment-label">Delivery city</span>
-                  <select
-                    aria-label="Delivery city"
+                  <CustomSelect
+                    ariaLabel="Delivery city"
+                    variant="segment"
                     value={equipCity}
-                    onChange={(e) =>
-                      setEquipCity(isMetroCebuCity(e.target.value) ? e.target.value : "")
-                    }
-                  >
-                    <option value="">All Metro Cebu</option>
-                    {METRO_CEBU_CITIES.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setEquipCity(isMetroCebuCity(val) ? val : "")}
+                    options={[
+                      { value: "", label: "All Metro Cebu" },
+                      ...METRO_CEBU_CITIES.map((city) => ({ value: city, label: city })),
+                    ]}
+                  />
                 </span>
-              </label>
+              </div>
 
               <span className="search-divider" aria-hidden="true" />
 
-              <label className="search-segment">
+              <div className="search-segment">
                 <CalendarDays size={20} className="search-segment-icon" aria-hidden="true" />
                 <span className="search-segment-text">
                   <span className="search-segment-label">Event date</span>
-                  <input
-                    type="date"
-                    aria-label="Event date"
+                  <CustomDatePicker
+                    ariaLabel="Event date"
+                    variant="segment"
                     value={equipDate}
-                    onChange={(e) => setEquipDate(e.target.value)}
+                    min={today || undefined}
+                    onChange={setEquipDate}
+                    placeholder="Add date"
+                    allowClear
                   />
                 </span>
-              </label>
+              </div>
 
               <span className="search-divider" aria-hidden="true" />
 
-              <label className="search-segment">
+              <div className="search-segment">
                 <Layers size={20} className="search-segment-icon" aria-hidden="true" />
                 <span className="search-segment-text">
                   <span className="search-segment-label">Category</span>
-                  <select
-                    aria-label="Equipment category"
+                  <CustomSelect
+                    ariaLabel="Equipment category"
+                    variant="segment"
                     value={equipCategory}
-                    onChange={(e) =>
-                      setEquipCategory(isEquipmentCategory(e.target.value) ? e.target.value : "")
-                    }
-                  >
-                    <option value="">All equipment</option>
-                    {EQUIPMENT_CATEGORIES.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setEquipCategory(isEquipmentCategory(val) ? val : "")}
+                    options={[
+                      { value: "", label: "All equipment" },
+                      ...EQUIPMENT_CATEGORIES.map((cat) => ({
+                        value: cat.id,
+                        label: cat.label,
+                      })),
+                    ]}
+                  />
                 </span>
-              </label>
+              </div>
 
               <span className="search-divider" aria-hidden="true" />
 
@@ -239,41 +337,40 @@ export function HomeDiscovery({
             </>
           ) : (
             <>
-              <label className="search-segment">
+              <div className="search-segment">
                 <MapPin size={20} className="search-segment-icon" aria-hidden="true" />
                 <span className="search-segment-text">
                   <span className="search-segment-label">Where</span>
-                  <select
-                    aria-label="Venue city"
+                  <CustomSelect
+                    ariaLabel="Venue city"
+                    variant="segment"
                     value={venueCity}
-                    onChange={(e) =>
-                      setVenueCity(isMetroCebuCity(e.target.value) ? e.target.value : "")
-                    }
-                  >
-                    <option value="">Choose a city</option>
-                    {METRO_CEBU_CITIES.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setVenueCity(isMetroCebuCity(val) ? val : "")}
+                    options={[
+                      { value: "", label: "Choose a city" },
+                      ...METRO_CEBU_CITIES.map((city) => ({ value: city, label: city })),
+                    ]}
+                  />
                 </span>
-              </label>
+              </div>
 
               <span className="search-divider" aria-hidden="true" />
 
-              <label className="search-segment">
+              <div className="search-segment">
                 <CalendarDays size={20} className="search-segment-icon" aria-hidden="true" />
                 <span className="search-segment-text">
                   <span className="search-segment-label">When</span>
-                  <input
-                    type="date"
-                    aria-label="Event date"
+                  <CustomDatePicker
+                    ariaLabel="Event date"
+                    variant="segment"
                     value={venueDate}
-                    onChange={(e) => setVenueDate(e.target.value)}
+                    min={today || undefined}
+                    onChange={setVenueDate}
+                    placeholder="Add date"
+                    allowClear
                   />
                 </span>
-              </label>
+              </div>
 
               <span className="search-divider" aria-hidden="true" />
 
@@ -305,10 +402,21 @@ export function HomeDiscovery({
           {METRO_CEBU_CITIES.map((city) => (
             <Link
               key={city}
-              href={`/${isEquipmentMode ? "equipment" : "venues"}${buildContextQuery({
-                city,
-                flow: activeTab === "both" ? "both" : null,
-              })}`}
+              href={`/${isEquipmentMode ? "equipment" : "venues"}${buildContextQuery(
+                isEquipmentMode
+                  ? {
+                      city,
+                      date: equipDate || null,
+                      category: equipCategory || null,
+                      qty: safeQty > 1 ? safeQty : null,
+                    }
+                  : {
+                      city,
+                      date: venueDate || null,
+                      guests: safeGuests ?? null,
+                      flow: activeTab === "both" ? "both" : null,
+                    },
+              )}`}
               className="nearby-city-link"
             >
               {city}
@@ -362,35 +470,60 @@ export function HomeDiscovery({
                 <h2 id="equip-featured-title">The essentials, ready to rent</h2>
                 <p>Already have a space? Go straight to equipment.</p>
               </div>
-              <Link href="/equipment" className="section-action-link">
+              <Link href={`/equipment${equipContextQuery}`} className="section-action-link">
                 View all equipment →
               </Link>
             </div>
             <div className="card-grid-4">
-              {equipment.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/equipment/${item.slug}${buildContextQuery({
-                    city: equipCity || null,
-                    date: equipDate || null,
-                  })}`}
-                  className="listing-card"
-                >
-                  <div className="listing-card-photo">
-                    <img src={item.imageUrl} alt={item.name} />
-                  </div>
-                  <div className="listing-card-meta">
-                    <h3>{item.name}</h3>
-                    <p className="listing-card-sub">
-                      {getEquipmentCategoryLabel(item.category)} · Minimum {item.minOrderQuantity}{" "}
-                      {item.minOrderQuantity === 1 ? item.unitLabel : `${item.unitLabel}s`}
-                    </p>
-                    <p className="listing-card-price">
-                      {formatPesos(item.pricePerUnitCentavos)} / {item.unitLabel} / day
-                    </p>
-                  </div>
-                </Link>
-              ))}
+              {equipment.map((item) => {
+                const favorited = favoriteIds.includes(item.id);
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/equipment/${item.slug}${buildContextQuery({
+                      city: equipCity || null,
+                      date: equipDate || null,
+                      qty: safeQty > 1 ? safeQty : null,
+                    })}`}
+                    className="listing-card"
+                  >
+                    <div className="listing-card-photo">
+                      <img src={item.imageUrl} alt={item.name} />
+                      <button
+                        type="button"
+                        className="favorite-btn"
+                        data-active={favorited}
+                        aria-pressed={favorited}
+                        aria-label={favorited ? `Remove ${item.name} from saved` : `Save ${item.name}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          toggleFavorite(item.id);
+                        }}
+                      >
+                        <Heart size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="listing-card-meta">
+                      <div className="listing-card-title-row">
+                        <h3>{item.name}</h3>
+                        <span className="rating-badge" aria-label={`Rated ${item.rating} out of 5`}>
+                          <Star size={12} aria-hidden="true" />
+                          <span>{item.rating.toFixed(1)}</span>
+                          <span>({item.reviewCount})</span>
+                        </span>
+                      </div>
+                      <p className="listing-card-sub">
+                        {getEquipmentCategoryLabel(item.category)} · Minimum {item.minOrderQuantity}{" "}
+                        {item.minOrderQuantity === 1 ? item.unitLabel : `${item.unitLabel}s`}
+                      </p>
+                      <p className="listing-card-price">
+                        {formatPesos(item.pricePerUnitCentavos)} / {item.unitLabel} / day
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
             <p className="section-footnote">
               Choose an event date to check availability. Prices shown are per day.
@@ -410,6 +543,9 @@ export function HomeDiscovery({
                   <Link
                     key={category.id}
                     href={`/venues${buildContextQuery({
+                      city: venueCity || null,
+                      date: venueDate || null,
+                      guests: safeGuests ?? null,
                       category: category.id,
                       flow: activeTab === "both" ? "both" : null,
                     })}`}
@@ -430,37 +566,57 @@ export function HomeDiscovery({
                   <p>Find a place that fits your guest list.</p>
                 </div>
                 <Link
-                  href={`/venues${buildContextQuery({
-                    flow: activeTab === "both" ? "both" : null,
-                  })}`}
+                  href={`/venues${venueContextQuery}`}
                   className="section-action-link"
                 >
                   View all venues →
                 </Link>
               </div>
               <div className="card-grid-3">
-                {venues.map((venue) => (
-                  <Link
-                    key={venue.id}
-                    href={`/venues/${venue.slug}${buildContextQuery({
-                      flow: activeTab === "both" ? "both" : null,
-                    })}`}
-                    className="listing-card"
-                  >
-                    <div className="listing-card-photo">
-                      <img src={venue.imageUrl} alt={venue.name} />
-                    </div>
-                    <div className="listing-card-meta">
-                      <h3>{venue.name}</h3>
-                      <p className="listing-card-sub">
-                        {venue.city} · Up to {venue.capacity} guests
-                      </p>
-                      <p className="listing-card-price">
-                        {formatPesos(venue.pricePerDayCentavos)} / day
-                      </p>
-                    </div>
-                  </Link>
-                ))}
+                {venues.map((venue) => {
+                  const favorited = favoriteIds.includes(venue.id);
+                  return (
+                    <Link
+                      key={venue.id}
+                      href={`/venues/${venue.slug}${venueContextQuery}`}
+                      className="listing-card"
+                    >
+                      <div className="listing-card-photo">
+                        <img src={venue.imageUrl} alt={venue.name} />
+                        <button
+                          type="button"
+                          className="favorite-btn"
+                          data-active={favorited}
+                          aria-pressed={favorited}
+                          aria-label={favorited ? `Remove ${venue.name} from saved` : `Save ${venue.name}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleFavorite(venue.id);
+                          }}
+                        >
+                          <Heart size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+                      <div className="listing-card-meta">
+                        <div className="listing-card-title-row">
+                          <h3>{venue.name}</h3>
+                          <span className="rating-badge" aria-label={`Rated ${venue.rating} out of 5`}>
+                            <Star size={12} aria-hidden="true" />
+                            <span>{venue.rating.toFixed(1)}</span>
+                            <span>({venue.reviewCount})</span>
+                          </span>
+                        </div>
+                        <p className="listing-card-sub">
+                          {venue.city} · Up to {venue.capacity} guests
+                        </p>
+                        <p className="listing-card-price">
+                          {formatPesos(venue.pricePerDayCentavos)} / day
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </section>
 
@@ -470,32 +626,65 @@ export function HomeDiscovery({
                   <h2 id="equip-preview-title">The essentials, ready to rent</h2>
                   <p>Already have a space? Go straight to equipment.</p>
                 </div>
-                <Link href="/equipment" className="section-action-link">
+                <Link
+                  href={`/equipment${buildContextQuery({
+                    city: venueCity || null,
+                    date: venueDate || null,
+                  })}`}
+                  className="section-action-link"
+                >
                   View all equipment →
                 </Link>
               </div>
               <div className="card-grid-4">
-                {equipment.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/equipment/${item.slug}`}
-                    className="listing-card"
-                  >
-                    <div className="listing-card-photo">
-                      <img src={item.imageUrl} alt={item.name} />
-                    </div>
-                    <div className="listing-card-meta">
-                      <h3>{item.name}</h3>
-                      <p className="listing-card-sub">
-                        Minimum {item.minOrderQuantity}{" "}
-                        {item.minOrderQuantity === 1 ? item.unitLabel : `${item.unitLabel}s`}
-                      </p>
-                      <p className="listing-card-price">
-                        {formatPesos(item.pricePerUnitCentavos)} / {item.unitLabel} / day
-                      </p>
-                    </div>
-                  </Link>
-                ))}
+                {equipment.map((item) => {
+                  const favorited = favoriteIds.includes(item.id);
+                  return (
+                    <Link
+                      key={item.id}
+                      href={`/equipment/${item.slug}${buildContextQuery({
+                        city: venueCity || null,
+                        date: venueDate || null,
+                      })}`}
+                      className="listing-card"
+                    >
+                      <div className="listing-card-photo">
+                        <img src={item.imageUrl} alt={item.name} />
+                        <button
+                          type="button"
+                          className="favorite-btn"
+                          data-active={favorited}
+                          aria-pressed={favorited}
+                          aria-label={favorited ? `Remove ${item.name} from saved` : `Save ${item.name}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleFavorite(item.id);
+                          }}
+                        >
+                          <Heart size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+                      <div className="listing-card-meta">
+                        <div className="listing-card-title-row">
+                          <h3>{item.name}</h3>
+                          <span className="rating-badge" aria-label={`Rated ${item.rating} out of 5`}>
+                            <Star size={12} aria-hidden="true" />
+                            <span>{item.rating.toFixed(1)}</span>
+                            <span>({item.reviewCount})</span>
+                          </span>
+                        </div>
+                        <p className="listing-card-sub">
+                          Minimum {item.minOrderQuantity}{" "}
+                          {item.minOrderQuantity === 1 ? item.unitLabel : `${item.unitLabel}s`}
+                        </p>
+                        <p className="listing-card-price">
+                          {formatPesos(item.pricePerUnitCentavos)} / {item.unitLabel} / day
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
               <p className="section-footnote">
                 Choose an event date to check availability. Prices shown are per day.

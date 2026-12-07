@@ -1,14 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { Armchair, CalendarDays, Layers, MapPin, Package, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  Armchair,
+  ArrowUpDown,
+  CalendarDays,
+  Heart,
+  Layers,
+  MapPin,
+  Package,
+  RotateCcw,
+  Search,
+  Star,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  FAVORITES_STORAGE_KEY,
+  STORAGE_SYNC_EVENT,
+  toggleFavorite,
+} from "@/lib/booking-draft";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { DEMO_DATES, getEquipmentRemainingForDate } from "@/lib/fixtures";
 import {
   buildContextQuery,
   EQUIPMENT_CATEGORIES,
   formatEventDate,
   formatPesos,
+  getEquipmentCategoryLabel,
   isEquipmentCategory,
   isMetroCebuCity,
   METRO_CEBU_CITIES,
@@ -21,11 +42,16 @@ import type {
   MetroCebuCity,
 } from "@/lib/types";
 
+export type EquipmentSortOption = "featured" | "price-asc" | "price-desc" | "stock-desc";
+
 export interface EquipmentFilterValues {
   city: MetroCebuCity | "";
   date: string;
   category: EquipmentCategory | "";
   qty: string;
+  query?: string;
+  sort?: EquipmentSortOption;
+  savedOnly?: boolean;
 }
 
 export interface EquipmentSearchViewProps {
@@ -34,10 +60,97 @@ export interface EquipmentSearchViewProps {
   initialDate?: string | null;
   initialCategory?: string | null;
   initialQty?: string | null;
+  initialQuery?: string | null;
+  initialSort?: string | null;
   flow?: string | null;
   venueName?: string | null;
   viewState?: AsyncViewState<ReadonlyArray<EquipmentDetail>>;
   onFiltersChange?: (filters: EquipmentFilterValues) => void;
+}
+
+const EQUIPMENT_SORT_OPTIONS: ReadonlyArray<{ value: EquipmentSortOption; label: string }> = [
+  { value: "featured", label: "Recommended" },
+  { value: "price-asc", label: "Price: Low to High" },
+  { value: "price-desc", label: "Price: High to Low" },
+  { value: "stock-desc", label: "Stock: Most available" },
+];
+
+function isEquipmentSortOption(value: string | null | undefined): value is EquipmentSortOption {
+  return EQUIPMENT_SORT_OPTIONS.some((opt) => opt.value === value);
+}
+
+const subscribeNoop = () => () => {};
+const getServerToday = () => "";
+
+const subscribeStorage = (onStoreChange: () => void): (() => void) => {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  window.addEventListener(STORAGE_SYNC_EVENT, onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener(STORAGE_SYNC_EVENT, onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+};
+
+const getFavoritesSnapshot = (): string => {
+  if (typeof window === "undefined") {
+    return "[]";
+  }
+  try {
+    return window.sessionStorage.getItem(FAVORITES_STORAGE_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+};
+
+const getServerFavoritesSnapshot = (): string => "[]";
+
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function buildEquipmentSearchString(
+  filters: Required<EquipmentFilterValues>,
+  extra: { flow: string | null | undefined; venueName: string | null | undefined; stateParam: string | null },
+): string {
+  const sp = new URLSearchParams();
+  if (filters.city) {
+    sp.set("city", filters.city);
+  }
+  if (filters.date) {
+    sp.set("date", filters.date);
+  }
+  if (filters.category) {
+    sp.set("category", filters.category);
+  }
+  if (filters.qty && filters.qty !== "1") {
+    sp.set("qty", filters.qty);
+  }
+  if (filters.query.trim()) {
+    sp.set("q", filters.query.trim());
+  }
+  if (filters.sort !== "featured") {
+    sp.set("sort", filters.sort);
+  }
+  if (filters.savedOnly) {
+    sp.set("saved", "1");
+  }
+  if (extra.flow === "both") {
+    sp.set("flow", "both");
+  }
+  if (extra.venueName) {
+    sp.set("venueName", extra.venueName);
+  }
+  if (extra.stateParam) {
+    sp.set("state", extra.stateParam);
+  }
+  return sp.toString();
 }
 
 export function EquipmentSearchView({
@@ -46,37 +159,120 @@ export function EquipmentSearchView({
   initialDate,
   initialCategory,
   initialQty,
+  initialQuery,
+  initialSort,
   flow,
   venueName,
   viewState,
   onFiltersChange,
 }: EquipmentSearchViewProps) {
-  const [city, setCity] = useState<MetroCebuCity | "">(
-    isMetroCebuCity(initialCity) ? initialCity : "Cebu City",
-  );
-  const [date, setDate] = useState(initialDate ?? "2026-12-18");
-  const [category, setCategory] = useState<EquipmentCategory | "">(
-    isEquipmentCategory(initialCategory) ? initialCategory : "",
-  );
-  const [qty, setQty] = useState(initialQty ?? "1");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
+  const rawCity = initialCity ?? searchParams.get("city");
+  const rawDate = initialDate ?? searchParams.get("date");
+  const rawCategory = initialCategory ?? searchParams.get("category");
+  const rawQty = initialQty ?? searchParams.get("qty");
+  const rawQuery = initialQuery ?? searchParams.get("q");
+  const rawSort = initialSort ?? searchParams.get("sort");
+  const rawSaved = searchParams.get("saved") === "1";
+
+  const [city, setCity] = useState<MetroCebuCity | "">(
+    isMetroCebuCity(rawCity) ? rawCity : "",
+  );
+  const [date, setDate] = useState(rawDate ?? "");
+  const [category, setCategory] = useState<EquipmentCategory | "">(
+    isEquipmentCategory(rawCategory) ? rawCategory : "",
+  );
+  const [qty, setQty] = useState(rawQty ?? "1");
+  const [query, setQuery] = useState(rawQuery ?? "");
+  const [sort, setSort] = useState<EquipmentSortOption>(
+    isEquipmentSortOption(rawSort) ? rawSort : "featured",
+  );
+  const [savedOnly, setSavedOnly] = useState(rawSaved);
+
+  const lastSearchParamsRef = useRef(searchParams.toString());
+  const today = useSyncExternalStore(subscribeNoop, getTodayIsoDate, getServerToday);
+  const rawFavorites = useSyncExternalStore(
+    subscribeStorage,
+    getFavoritesSnapshot,
+    getServerFavoritesSnapshot,
+  );
+  const favoriteIds = useMemo(() => {
+    try {
+      const parsed: unknown = JSON.parse(rawFavorites);
+      return Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }, [rawFavorites]);
   const hasVenueHandoff = flow === "both" || Boolean(venueName);
 
-  const emitChange = (next: EquipmentFilterValues) => {
+  useEffect(() => {
+    const current = searchParams.toString();
+    if (current === lastSearchParamsRef.current) {
+      return;
+    }
+    lastSearchParamsRef.current = current;
+    const spCity = searchParams.get("city");
+    const spCategory = searchParams.get("category");
+    const spSort = searchParams.get("sort");
+    setCity(isMetroCebuCity(spCity) ? spCity : "");
+    setDate(searchParams.get("date") ?? "");
+    setCategory(isEquipmentCategory(spCategory) ? spCategory : "");
+    setQty(searchParams.get("qty") ?? "1");
+    setQuery(searchParams.get("q") ?? "");
+    setSort(isEquipmentSortOption(spSort) ? spSort : "featured");
+    setSavedOnly(searchParams.get("saved") === "1");
+  }, [searchParams]);
+
+  const applyFilters = (next: Required<EquipmentFilterValues>) => {
+    setCity(next.city);
+    setDate(next.date);
+    setCategory(next.category);
+    setQty(next.qty);
+    setQuery(next.query);
+    setSort(next.sort);
+    setSavedOnly(next.savedOnly);
+
+    const nextQuery = buildEquipmentSearchString(next, {
+      flow,
+      venueName,
+      stateParam: searchParams.get("state"),
+    });
+    lastSearchParamsRef.current = nextQuery;
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
     onFiltersChange?.(next);
   };
 
+  const currentFilters: Required<EquipmentFilterValues> = {
+    city,
+    date,
+    category,
+    qty,
+    query,
+    sort,
+    savedOnly,
+  };
+
   const handleClearFilters = () => {
-    const cleared: EquipmentFilterValues = { city: "", date: "", category: "", qty: "1" };
-    setCity("");
-    setDate("");
-    setCategory("");
-    setQty("1");
-    emitChange(cleared);
+    applyFilters({
+      city: "",
+      date: "",
+      category: "",
+      qty: "1",
+      query: "",
+      sort: "featured",
+      savedOnly: false,
+    });
   };
 
   const parsedQty = Number.parseInt(qty, 10);
   const neededQty = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : 1;
+  const trimmedQuery = query.trim().toLowerCase();
 
   const filteredItems = equipment
     .map((item) => {
@@ -93,16 +289,45 @@ export function EquipmentSearchView({
       if (remaining < neededQty) {
         return false;
       }
+      if (savedOnly && !favoriteIds.includes(item.id)) {
+        return false;
+      }
+      if (trimmedQuery) {
+        const haystackParts = [
+          item.name,
+          item.description,
+          item.city,
+          item.unitLabel,
+          ...item.serviceCities,
+        ];
+        if (!haystackParts.some((part) => part.toLowerCase().includes(trimmedQuery))) {
+          return false;
+        }
+      }
       return true;
     });
 
+  const sortedItems = [...filteredItems].sort((a, b) => {
+    switch (sort) {
+      case "price-asc":
+        return a.item.pricePerUnitCentavos - b.item.pricePerUnitCentavos;
+      case "price-desc":
+        return b.item.pricePerUnitCentavos - a.item.pricePerUnitCentavos;
+      case "stock-desc":
+        return b.remaining - a.remaining;
+      case "featured":
+      default:
+        return 0;
+    }
+  });
+
   const resolvedState: AsyncViewState<ReadonlyArray<EquipmentDetail>> =
     viewState ??
-    (filteredItems.length === 0
+    (sortedItems.length === 0
       ? { kind: "empty" }
       : {
           kind: "ready",
-          data: filteredItems.map(({ item, remaining }) => ({
+          data: sortedItems.map(({ item, remaining }) => ({
             ...item,
             remainingQuantity: date ? remaining : null,
           })),
@@ -114,6 +339,64 @@ export function EquipmentSearchView({
     qty: neededQty > 1 ? neededQty : null,
     flow: flow === "both" ? "both" : null,
   });
+
+  const hasActiveFilters = Boolean(
+    city ||
+      date ||
+      category ||
+      (qty !== "" && qty !== "1") ||
+      query.trim() ||
+      sort !== "featured" ||
+      savedOnly,
+  );
+
+  const activeChips: Array<{
+    key: string;
+    label: string;
+    patch: Partial<Required<EquipmentFilterValues>>;
+  }> = [];
+  if (city) {
+    activeChips.push({ key: "city", label: `City: ${city}`, patch: { city: "" } });
+  }
+  if (date) {
+    activeChips.push({
+      key: "date",
+      label: `Date: ${formatEventDate(date)}`,
+      patch: { date: "" },
+    });
+  }
+  if (category) {
+    activeChips.push({
+      key: "category",
+      label: `Category: ${getEquipmentCategoryLabel(category)}`,
+      patch: { category: "" },
+    });
+  }
+  if (qty !== "" && qty !== "1") {
+    activeChips.push({ key: "qty", label: `Qty: ${qty}+`, patch: { qty: "1" } });
+  }
+  if (query.trim()) {
+    activeChips.push({
+      key: "query",
+      label: `Search: "${query.trim()}"`,
+      patch: { query: "" },
+    });
+  }
+  if (sort !== "featured") {
+    const sortLabel = EQUIPMENT_SORT_OPTIONS.find((s) => s.value === sort)?.label ?? sort;
+    activeChips.push({
+      key: "sort",
+      label: `Sort: ${sortLabel}`,
+      patch: { sort: "featured" },
+    });
+  }
+  if (savedOnly) {
+    activeChips.push({
+      key: "savedOnly",
+      label: "Saved only",
+      patch: { savedOnly: false },
+    });
+  }
 
   return (
     <main id="main-content" className="page-shell container">
@@ -156,73 +439,66 @@ export function EquipmentSearchView({
         className="filter-bar-pill"
         onSubmit={(e) => {
           e.preventDefault();
-          emitChange({ city, date, category, qty });
+          applyFilters(currentFilters);
         }}
         aria-label="Filter equipment"
       >
-        <label className="filter-segment">
+        <div className="filter-segment">
           <span className="filter-segment-label">
             <MapPin size={14} aria-hidden="true" /> Delivery city
           </span>
-          <select
-            aria-label="Delivery city"
+          <CustomSelect
+            ariaLabel="Delivery city"
+            variant="segment"
             value={city}
-            onChange={(e) => {
-              const nextCity = isMetroCebuCity(e.target.value) ? e.target.value : "";
-              setCity(nextCity);
-              emitChange({ city: nextCity, date, category, qty });
+            onChange={(val) => {
+              const nextCity = isMetroCebuCity(val) ? val : "";
+              applyFilters({ ...currentFilters, city: nextCity });
             }}
-          >
-            <option value="">All Metro Cebu</option>
-            {METRO_CEBU_CITIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: "", label: "All Metro Cebu" },
+              ...METRO_CEBU_CITIES.map((c) => ({ value: c, label: c })),
+            ]}
+          />
+        </div>
 
         <span className="search-divider" aria-hidden="true" />
 
-        <label className="filter-segment">
+        <div className="filter-segment">
           <span className="filter-segment-label">
             <CalendarDays size={14} aria-hidden="true" /> Event date
           </span>
-          <input
-            type="date"
-            aria-label="Event date"
+          <CustomDatePicker
+            ariaLabel="Event date"
+            variant="segment"
             value={date}
-            onChange={(e) => {
-              const nextDate = e.target.value;
-              setDate(nextDate);
-              emitChange({ city, date: nextDate, category, qty });
-            }}
+            min={today || undefined}
+            onChange={(nextDate) => applyFilters({ ...currentFilters, date: nextDate })}
+            placeholder="Any date"
+            allowClear
           />
-        </label>
+        </div>
 
         <span className="search-divider" aria-hidden="true" />
 
-        <label className="filter-segment">
+        <div className="filter-segment">
           <span className="filter-segment-label">
             <Layers size={14} aria-hidden="true" /> Category
           </span>
-          <select
-            aria-label="Category"
+          <CustomSelect
+            ariaLabel="Category"
+            variant="segment"
             value={category}
-            onChange={(e) => {
-              const nextCategory = isEquipmentCategory(e.target.value) ? e.target.value : "";
-              setCategory(nextCategory);
-              emitChange({ city, date, category: nextCategory, qty });
+            onChange={(val) => {
+              const nextCategory = isEquipmentCategory(val) ? val : "";
+              applyFilters({ ...currentFilters, category: nextCategory });
             }}
-          >
-            <option value="">All equipment</option>
-            {EQUIPMENT_CATEGORIES.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: "", label: "All equipment" },
+              ...EQUIPMENT_CATEGORIES.map((cat) => ({ value: cat.id, label: cat.label })),
+            ]}
+          />
+        </div>
 
         <span className="search-divider" aria-hidden="true" />
 
@@ -236,15 +512,13 @@ export function EquipmentSearchView({
             aria-label="Quantity needed"
             value={qty}
             onChange={(e) => {
-              const nextQty = e.target.value;
-              setQty(nextQty);
-              emitChange({ city, date, category, qty: nextQty });
+              applyFilters({ ...currentFilters, qty: e.target.value });
             }}
           />
         </label>
 
         <div className="filter-actions">
-          {(city || date || category || qty !== "1") && (
+          {hasActiveFilters && (
             <button
               type="button"
               className="ghost-pill-button"
@@ -261,15 +535,42 @@ export function EquipmentSearchView({
         </div>
       </form>
 
+      <div className="search-toolbar-row">
+        <label className="search-keyword-input">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search equipment by keyword"
+            placeholder="Search chairs, tents, sound, or delivery city…"
+            value={query}
+            onChange={(e) => {
+              applyFilters({ ...currentFilters, query: e.target.value });
+            }}
+          />
+        </label>
+
+        <div className="sort-select">
+          <ArrowUpDown size={15} aria-hidden="true" />
+          <span className="sr-only">Sort equipment</span>
+          <CustomSelect
+            ariaLabel="Sort equipment"
+            variant="toolbar"
+            value={sort}
+            onChange={(val) => {
+              const nextSort = isEquipmentSortOption(val) ? val : "featured";
+              applyFilters({ ...currentFilters, sort: nextSort });
+            }}
+            options={EQUIPMENT_SORT_OPTIONS}
+          />
+        </div>
+      </div>
+
       <div className="category-pills-row" role="group" aria-label="Equipment categories">
         <button
           type="button"
           className="category-pill"
           data-active={category === ""}
-          onClick={() => {
-            setCategory("");
-            emitChange({ city, date, category: "", qty });
-          }}
+          onClick={() => applyFilters({ ...currentFilters, category: "" })}
         >
           All equipment
         </button>
@@ -279,21 +580,51 @@ export function EquipmentSearchView({
             type="button"
             className="category-pill"
             data-active={category === cat.id}
-            onClick={() => {
-              setCategory(cat.id);
-              emitChange({ city, date, category: cat.id, qty });
-            }}
+            onClick={() => applyFilters({ ...currentFilters, category: cat.id })}
           >
             {cat.label}
           </button>
         ))}
+        <button
+          type="button"
+          className="category-pill"
+          data-active={savedOnly}
+          aria-pressed={savedOnly}
+          onClick={() => applyFilters({ ...currentFilters, savedOnly: !savedOnly })}
+        >
+          <Heart size={14} aria-hidden="true" />
+          <span>Saved only</span>
+        </button>
       </div>
 
+      {activeChips.length > 0 ? (
+        <div className="active-filter-chips" role="region" aria-label="Active filters">
+          {activeChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              className="filter-chip"
+              onClick={() => applyFilters({ ...currentFilters, ...chip.patch })}
+              aria-label={`Remove ${chip.label} filter`}
+            >
+              <span>{chip.label}</span>
+              <X size={14} className="filter-chip-remove" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {resolvedState.kind === "loading" ? (
-        <section className="state-panel" aria-busy="true" aria-live="polite">
-          <p className="state-title">Checking equipment stock…</p>
-          <p className="state-body">Verifying delivery coverage and remaining units.</p>
-        </section>
+        <div className="skeleton-grid" aria-busy="true" aria-live="polite" aria-label="Loading equipment">
+          {Array.from({ length: 4 }, (_, idx) => (
+            <div key={idx} className="skeleton-card">
+              <div className="skeleton-card-media" />
+              <div className="skeleton-line skeleton-line-title" />
+              <div className="skeleton-line skeleton-line-short" />
+              <div className="skeleton-line skeleton-line-short" />
+            </div>
+          ))}
+        </div>
       ) : resolvedState.kind === "error" ? (
         <section className="state-panel state-panel-error" role="alert">
           <p className="state-title">Unable to load equipment right now</p>
@@ -320,10 +651,7 @@ export function EquipmentSearchView({
             <button
               type="button"
               className="secondary-button-pill"
-              onClick={() => {
-                setDate("2026-12-18");
-                emitChange({ city, date: "2026-12-18", category, qty });
-              }}
+              onClick={() => applyFilters({ ...currentFilters, date: "2026-12-18" })}
             >
               Try Dec 18, 2026
             </button>
@@ -349,6 +677,7 @@ export function EquipmentSearchView({
               const stockText = date
                 ? `${stockCount} ${pluralizeUnit(item.unitLabel, stockCount)} available`
                 : `${item.quantityTotal} ${pluralizeUnit(item.unitLabel, item.quantityTotal)} total`;
+              const favorited = favoriteIds.includes(item.id);
 
               return (
                 <Link
@@ -358,9 +687,30 @@ export function EquipmentSearchView({
                 >
                   <div className="listing-card-photo">
                     <img src={item.imageUrl} alt={item.name} />
+                    <button
+                      type="button"
+                      className="favorite-btn"
+                      data-active={favorited}
+                      aria-pressed={favorited}
+                      aria-label={favorited ? `Remove ${item.name} from saved` : `Save ${item.name}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggleFavorite(item.id);
+                      }}
+                    >
+                      <Heart size={16} aria-hidden="true" />
+                    </button>
                   </div>
                   <div className="listing-card-meta">
-                    <h3>{item.name}</h3>
+                    <div className="listing-card-title-row">
+                      <h3>{item.name}</h3>
+                      <span className="rating-badge" aria-label={`Rated ${item.rating} out of 5`}>
+                        <Star size={12} aria-hidden="true" />
+                        <span>{item.rating.toFixed(1)}</span>
+                        <span>({item.reviewCount})</span>
+                      </span>
+                    </div>
                     <p className="listing-card-sub">
                       {stockText} · Min. {item.minOrderQuantity}
                     </p>
@@ -389,10 +739,7 @@ export function EquipmentSearchView({
             type="button"
             className="demo-chip"
             data-active={date === demo.date}
-            onClick={() => {
-              setDate(demo.date);
-              emitChange({ city, date: demo.date, category, qty });
-            }}
+            onClick={() => applyFilters({ ...currentFilters, date: demo.date })}
           >
             {demo.label}
           </button>
