@@ -13,9 +13,13 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
     city: "Cebu City",
     category: "gardens",
     imageUrl: "/images/172b2.png",
+    imageUrls: ["/images/172b2.png", "/images/09496.png", "/images/13a58.png"],
     capacity: 120,
     pricePerDayCentavos: 1_800_000,
     bookedDates: ["2026-12-12", "2026-12-19", "2026-12-26"],
+    rating: 4.9,
+    reviewCount: 28,
+    verifiedSupplier: true,
     description:
       "An open-air garden for celebrations, team gatherings and workshops. Bring your own suppliers and choose a layout that fits your event.",
     address: "18 Banilad Road, Cebu City",
@@ -24,6 +28,28 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
       "Parking available",
       "Restrooms",
       "Flexible seating layout",
+    ],
+    houseRules: [
+      "Amplified music curfew at 10:00 PM.",
+      "Outside catering and event stylists welcome.",
+      "Tear-down must wrap up within 2 hours after event end.",
+    ],
+    cancellationPolicy: "Free cancellation up to 7 days before your event date.",
+    reviews: [
+      {
+        id: "rev-pg-1",
+        author: "Marco R.",
+        date: "Nov 2026",
+        rating: 5,
+        comment: "Lush lawn, smooth load-in for our sound and tent suppliers, and attentive caretakers.",
+      },
+      {
+        id: "rev-pg-2",
+        author: "Denise T.",
+        date: "Oct 2026",
+        rating: 5,
+        comment: "Hosted 90 guests comfortably with plenty of parking along Banilad Road.",
+      },
     ],
     supplier: {
       id: "aaaa1111-1111-4111-8111-111111111101",
@@ -38,9 +64,13 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
     city: "Mandaue",
     category: "lofts",
     imageUrl: "/images/dccaa.png",
+    imageUrls: ["/images/dccaa.png", "/images/09496.png", "/images/942d5.png"],
     capacity: 60,
     pricePerDayCentavos: 1_200_000,
     bookedDates: ["2026-12-14", "2026-12-19", "2026-12-24"],
+    rating: 4.8,
+    reviewCount: 19,
+    verifiedSupplier: true,
     description:
       "A bright, air-conditioned studio loft with floor-to-ceiling windows for workshops, brand launches, and intimate receptions.",
     address: "42 A.S. Fortuna Street, Mandaue",
@@ -49,6 +79,28 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
       "High-speed Wi-Fi",
       "Prep pantry",
       "Loading elevator",
+    ],
+    houseRules: [
+      "No open flames or confetti cannons indoors.",
+      "Service elevator available for gear load-in until 9:00 PM.",
+      "Standard air-conditioning covers 8 hours; overtime billed hourly.",
+    ],
+    cancellationPolicy: "Free cancellation up to 5 days before your event date.",
+    reviews: [
+      {
+        id: "rev-dl-1",
+        author: "Bea S.",
+        date: "Nov 2026",
+        rating: 5,
+        comment: "Natural light is unbeatable for daytime product launches and team offsites.",
+      },
+      {
+        id: "rev-dl-2",
+        author: "Kenji M.",
+        date: "Oct 2026",
+        rating: 4.7,
+        comment: "Fast Wi-Fi and easy freight elevator access from A.S. Fortuna.",
+      },
     ],
     supplier: {
       id: "aaaa1111-1111-4111-8111-111111111102",
@@ -63,9 +115,13 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
     city: "Lapu-Lapu",
     category: "pavilions",
     imageUrl: "/images/13a58.png",
+    imageUrls: ["/images/13a58.png", "/images/172b2.png", "/images/09496.png"],
     capacity: 180,
     pricePerDayCentavos: 2_400_000,
     bookedDates: ["2026-12-15", "2026-12-20", "2026-12-27"],
+    rating: 4.9,
+    reviewCount: 34,
+    verifiedSupplier: true,
     description:
       "A covered coastal pavilion built for conferences, milestone dinners, and large company town halls with unobstructed sightlines.",
     address: "9 Punta Engaño Road, Lapu-Lapu",
@@ -74,6 +130,28 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
       "Dedicated power hookup",
       "On-site parking",
       "Accessible restrooms",
+    ],
+    houseRules: [
+      "Dedicated 3-phase power hookup included for AV teams.",
+      "Coastal breeze panels can be lowered during rain.",
+      "Valet or bus drop-off permitted at the main driveway.",
+    ],
+    cancellationPolicy: "Free cancellation up to 10 days before your event date.",
+    reviews: [
+      {
+        id: "rev-cp-1",
+        author: "Ramon V.",
+        date: "Nov 2026",
+        rating: 5,
+        comment: "Hosted 160 people for our annual town hall. Clean sightlines and great coastal breeze.",
+      },
+      {
+        id: "rev-cp-2",
+        author: "Liza C.",
+        date: "Sep 2026",
+        rating: 4.8,
+        comment: "Power hookup handled our full PA and lighting rig without a hitch.",
+      },
     ],
     supplier: {
       id: "aaaa1111-1111-4111-8111-111111111103",
@@ -90,6 +168,7 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
     name: "White folding chair",
     city: "Mandaue",
     imageUrl: "/images/92f0b.png",
+    imageUrls: ["/images/92f0b.png", "/images/46c22.png", "/images/172b2.png"],
     category: "chairs",
     serviceCities: ["Cebu City", "Mandaue", "Lapu-Lapu", "Talisay"],
     unitLabel: "chair",
@@ -101,6 +180,30 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
       "2026-12-18": 20,
       "2026-12-19": 180,
     },
+    rating: 4.9,
+    reviewCount: 41,
+    verifiedSupplier: true,
+    deliveryFeeByCity: {
+      "Cebu City": 50_000,
+      Mandaue: 35_000,
+      "Lapu-Lapu": 75_000,
+      Talisay: 75_000,
+    },
+    houseRules: [
+      "Delivered stacked in bundles of 10; venue staff or organizer arranges layout.",
+      "Keep dry when possible; wipe down before pickup.",
+      "Pickup window is 8:00 AM–11:00 AM the morning after your final rental day.",
+    ],
+    cancellationPolicy: "Free cancellation up to 48 hours before delivery.",
+    reviews: [
+      {
+        id: "rev-wc-1",
+        author: "Paolo D.",
+        date: "Nov 2026",
+        rating: 5,
+        comment: "Clean, scuff-free chairs delivered right on schedule to Banilad.",
+      },
+    ],
     description:
       "Lightweight white folding chairs for ceremonies, workshops and gatherings. Rent the number you need for a single event date.",
     supplier: {
@@ -115,6 +218,7 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
     name: "Canopy tent · 3 × 3 m",
     city: "Mandaue",
     imageUrl: "/images/46c22.png",
+    imageUrls: ["/images/46c22.png", "/images/172b2.png", "/images/92f0b.png"],
     category: "tents",
     serviceCities: ["Cebu City", "Mandaue", "Lapu-Lapu", "Talisay"],
     unitLabel: "tent",
@@ -126,6 +230,30 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
       "2026-12-18": 2,
       "2026-12-19": 8,
     },
+    rating: 4.8,
+    reviewCount: 22,
+    verifiedSupplier: true,
+    deliveryFeeByCity: {
+      "Cebu City": 60_000,
+      Mandaue: 40_000,
+      "Lapu-Lapu": 85_000,
+      Talisay: 85_000,
+    },
+    houseRules: [
+      "Crew sets up and weights each canopy leg on arrival.",
+      "Do not tape or staple signage directly to canopy fabric.",
+      "Requires 3.5 × 3.5 m flat clearance per tent.",
+    ],
+    cancellationPolicy: "Free cancellation up to 72 hours before delivery.",
+    reviews: [
+      {
+        id: "rev-ct-1",
+        author: "Nina G.",
+        date: "Oct 2026",
+        rating: 4.8,
+        comment: "Sturdy weighted bases held up great during an afternoon breeze.",
+      },
+    ],
     description:
       "Weather-resistant 3 × 3 m pop-up canopy tent with weighted bases for outdoor registration, catering, or shaded seating.",
     supplier: {
@@ -140,6 +268,7 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
     name: "PA sound package",
     city: "Cebu City",
     imageUrl: "/images/a8f76.png",
+    imageUrls: ["/images/a8f76.png", "/images/942d5.png", "/images/dccaa.png"],
     category: "sound",
     serviceCities: ["Cebu City", "Mandaue", "Lapu-Lapu"],
     unitLabel: "package",
@@ -151,6 +280,29 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
       "2026-12-18": 1,
       "2026-12-19": 4,
     },
+    rating: 4.9,
+    reviewCount: 31,
+    verifiedSupplier: true,
+    deliveryFeeByCity: {
+      "Cebu City": 40_000,
+      Mandaue: 60_000,
+      "Lapu-Lapu": 90_000,
+    },
+    houseRules: [
+      "Includes 1-hour soundcheck & setup by technician.",
+      "Requires one dedicated 220V outlet within 15 m of stage.",
+      "Keep speakers covered if used in uncovered outdoor areas.",
+    ],
+    cancellationPolicy: "Free cancellation up to 72 hours before event date.",
+    reviews: [
+      {
+        id: "rev-pa-1",
+        author: "Toby A.",
+        date: "Nov 2026",
+        rating: 5,
+        comment: "Crisp vocals for our 120-person conference, zero feedback.",
+      },
+    ],
     description:
       "Dual powered speakers on stands, 6-channel mixer, and two wireless microphones suitable for speeches and background music.",
     supplier: {
@@ -165,6 +317,7 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
     name: "LED lighting kit",
     city: "Cebu City",
     imageUrl: "/images/942d5.png",
+    imageUrls: ["/images/942d5.png", "/images/a8f76.png", "/images/13a58.png"],
     category: "lighting",
     serviceCities: ["Cebu City", "Mandaue", "Talisay"],
     unitLabel: "kit",
@@ -176,6 +329,29 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
       "2026-12-18": 1,
       "2026-12-19": 6,
     },
+    rating: 4.7,
+    reviewCount: 15,
+    verifiedSupplier: true,
+    deliveryFeeByCity: {
+      "Cebu City": 40_000,
+      Mandaue: 55_000,
+      Talisay: 80_000,
+    },
+    houseRules: [
+      "DMX controller pre-programmed with warm-white and amber scenes.",
+      "Do not submerge fixtures or place directly under roof drips.",
+      "Cables taped down along walkways during setup.",
+    ],
+    cancellationPolicy: "Free cancellation up to 48 hours before event date.",
+    reviews: [
+      {
+        id: "rev-lk-1",
+        author: "Camille P.",
+        date: "Oct 2026",
+        rating: 4.7,
+        comment: "Transformed the pavilion ceiling in 20 minutes.",
+      },
+    ],
     description:
       "Six warm-white and RGB par uplights with DMX controller and cabling for evening receptions and stage wash.",
     supplier: {

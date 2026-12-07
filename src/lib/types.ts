@@ -10,6 +10,31 @@ export interface SupplierInfo {
   contactEmail: string;
 }
 
+export interface ReviewItem {
+  id: string;
+  author: string;
+  date: string;
+  rating: number;
+  comment: string;
+}
+
+export interface CartItem {
+  listingId: string;
+  listingSlug: string;
+  listingName: string;
+  imageUrl: string;
+  quantity: number;
+  unitLabel: string;
+  pricePerUnitCentavos: number;
+}
+
+export interface OrganizerProfile {
+  organizerName: string;
+  organizerCompany?: string;
+  organizerEmail: string;
+  organizerPhone: string;
+}
+
 export interface VenueSummary {
   id: string;
   slug: string;
@@ -20,13 +45,20 @@ export interface VenueSummary {
   capacity: number;
   pricePerDayCentavos: number;
   bookedDates: Array<string>;
+  rating: number;
+  reviewCount: number;
+  verifiedSupplier: boolean;
 }
 
 export interface VenueDetail extends VenueSummary {
+  imageUrls: Array<string>;
   description: string;
   address: string;
   amenities: Array<string>;
   supplier: SupplierInfo;
+  reviews: Array<ReviewItem>;
+  houseRules: Array<string>;
+  cancellationPolicy: string;
 }
 
 export interface EquipmentSummary {
@@ -43,11 +75,19 @@ export interface EquipmentSummary {
   pricePerUnitCentavos: number;
   remainingQuantity: number | null;
   reservedByDate?: Record<string, number>;
+  rating: number;
+  reviewCount: number;
+  verifiedSupplier: boolean;
 }
 
 export interface EquipmentDetail extends EquipmentSummary {
+  imageUrls: Array<string>;
   description: string;
   supplier: SupplierInfo;
+  reviews: Array<ReviewItem>;
+  houseRules: Array<string>;
+  cancellationPolicy: string;
+  deliveryFeeByCity?: Partial<Record<MetroCebuCity, number>>;
 }
 
 export type ListingType = "venue" | "equipment";
@@ -62,10 +102,14 @@ export interface BookingSummary {
   imageUrl: string;
   city: MetroCebuCity;
   eventDate: string;
+  endDate?: string;
+  daysCount?: number;
   quantity: number;
   unitLabel?: string;
   guestCount: number | null;
   deliveryCity: MetroCebuCity | null;
+  deliveryFeeCentavos?: number;
+  cartItems?: Array<CartItem>;
   organizerName: string;
   organizerEmail: string;
   organizerPhone: string;
@@ -82,6 +126,8 @@ export interface VenueBookingPayload {
   listingType: "venue";
   listingId: string;
   eventDate: string;
+  endDate?: string;
+  daysCount?: number;
   quantity: 1;
   guestCount: number;
   deliveryCity: null;
@@ -96,9 +142,12 @@ export interface EquipmentBookingPayload {
   listingType: "equipment";
   listingId: string;
   eventDate: string;
+  endDate?: string;
+  daysCount?: number;
   quantity: number;
   guestCount: null;
   deliveryCity: MetroCebuCity;
+  deliveryFeeCentavos?: number;
   organizerName: string;
   organizerCompany?: string;
   organizerEmail: string;

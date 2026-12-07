@@ -50,6 +50,32 @@ export function formatEventDate(isoDate: string): string {
   }).format(date);
 }
 
+export function calculateRentalDays(startIso: string, endIso?: string | null): number {
+  if (!endIso || endIso <= startIso) {
+    return 1;
+  }
+  const startMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startIso);
+  const endMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(endIso);
+  if (!startMatch || !endMatch) {
+    return 1;
+  }
+  const startMs = Date.UTC(
+    Number(startMatch[1]),
+    Number(startMatch[2]) - 1,
+    Number(startMatch[3]),
+  );
+  const endMs = Date.UTC(Number(endMatch[1]), Number(endMatch[2]) - 1, Number(endMatch[3]));
+  const diffDays = Math.round((endMs - startMs) / 86_400_000);
+  return Math.max(1, diffDays + 1);
+}
+
+export function formatDateRange(startIso: string, endIso?: string | null): string {
+  if (!endIso || endIso === startIso) {
+    return formatEventDate(startIso);
+  }
+  return `${formatEventDate(startIso)} – ${formatEventDate(endIso)}`;
+}
+
 export function isMetroCebuCity(value: string | null | undefined): value is MetroCebuCity {
   return METRO_CEBU_CITIES.some((city) => city === value);
 }
