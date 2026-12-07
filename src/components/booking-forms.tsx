@@ -1,19 +1,29 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   calculateCommissionCentavos,
+  calculateRentalDays,
   formatPesos,
   isMetroCebuCity,
   METRO_CEBU_CITIES,
   pluralizeUnit,
 } from "@/lib/format";
+import {
+  addToCart,
+  loadOrganizerProfile,
+  saveOrganizerProfile,
+  STORAGE_SYNC_EVENT,
+} from "@/lib/booking-draft";
 import type {
   BookingFormStatus,
   BookingSubmissionPayload,
   EquipmentBookingPayload,
   EquipmentDetail,
   MetroCebuCity,
+  OrganizerProfile,
   VenueBookingPayload,
   VenueDetail,
 } from "@/lib/types";
@@ -26,20 +36,76 @@ interface CommonFields {
   notes: string;
 }
 
-type FieldErrors = Partial<
-  Record<
-    | "eventDate"
-    | "guestCount"
-    | "quantity"
-    | "deliveryCity"
-    | "organizerName"
-    | "organizerEmail"
-    | "organizerPhone",
-    string
-  >
->;
+type FieldName =
+  | "eventDate"
+  | "endDate"
+  | "guestCount"
+  | "quantity"
+  | "deliveryCity"
+  | "organizerName"
+  | "organizerEmail"
+  | "organizerPhone";
+
+type FieldErrors = Partial<Record<FieldName, string>>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function getTodayIsoDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+const emptySubscribe = () => () => {};
+let cachedTodayIso: string | null = null;
+
+function getClientTodayIso(): string {
+  if (cachedTodayIso === null) {
+    cachedTodayIso = getTodayIsoDate();
+  }
+  return cachedTodayIso;
+}
+
+export function useTodayIsoDate(): string {
+  return useSyncExternalStore(emptySubscribe, getClientTodayIso, () => "");
+}
+
+function subscribeStorage(callback: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  window.addEventListener(STORAGE_SYNC_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(STORAGE_SYNC_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+let lastProfileRaw: string | null = null;
+let lastProfileParsed: OrganizerProfile | null = null;
+
+function getClientOrganizerProfile(): OrganizerProfile | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    const raw = window.sessionStorage.getItem("yard:organizer-profile");
+    if (raw !== lastProfileRaw) {
+      lastProfileRaw = raw;
+      lastProfileParsed = loadOrganizerProfile();
+    }
+    return lastProfileParsed;
+  } catch {
+    return null;
+  }
+}
+
+function useSavedOrganizerProfile(): OrganizerProfile | null {
+  return useSyncExternalStore(subscribeStorage, getClientOrganizerProfile, () => null);
+}
 
 function validateCommonFields(fields: CommonFields): FieldErrors {
   const errors: FieldErrors = {};
@@ -53,6 +119,89 @@ function validateCommonFields(fields: CommonFields): FieldErrors {
     errors.organizerPhone = "Enter a contact phone number.";
   }
   return errors;
+}
+
+function computeQuantityPresets(minOrder: number, maxStock: number): Array<number> {
+  const candidates =
+    maxStock <= 12
+      ? [minOrder, minOrder + 1, minOrder + 3, maxStock]
+      : [minOrder, 25, 50, 100, 150];
+
+  const unique: Array<number> = [];
+  for (const val of candidates) {
+    if (val >= minOrder && val <= maxStock && !unique.includes(val)) {
+      unique.push(val);
+    }
+  }
+  return unique.slice(0, 4);
+}
+
+interface StepperControlProps {
+  id: string;
+  value: string;
+  min: number;
+  max: number;
+  step?: number;
+  decrementLabel: string;
+  incrementLabel: string;
+  invalid: boolean;
+  describedBy?: string;
+  onChange: (nextValue: string) => void;
+  onBlur: () => void;
+}
+
+function StepperControl({
+  id,
+  value,
+  min,
+  max,
+  step = 1,
+  decrementLabel,
+  incrementLabel,
+  invalid,
+  describedBy,
+  onChange,
+  onBlur,
+}: StepperControlProps) {
+  const numericValue = Number.parseInt(value, 10);
+  const current = Number.isFinite(numericValue) ? numericValue : min;
+
+  const handleStep = (delta: number) => {
+    const next = Math.min(max, Math.max(min, current + delta));
+    onChange(String(next));
+  };
+
+  return (
+    <div className="stepper-control">
+      <button
+        type="button"
+        onClick={() => handleStep(-step)}
+        disabled={current <= min}
+        aria-label={decrementLabel}
+      >
+        −
+      </button>
+      <input
+        id={id}
+        type="number"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
+      />
+      <button
+        type="button"
+        onClick={() => handleStep(step)}
+        disabled={current >= max}
+        aria-label={incrementLabel}
+      >
+        +
+      </button>
+    </div>
+  );
 }
 
 export interface VenueBookingFormProps {
@@ -73,24 +222,70 @@ export function VenueBookingForm({
   onSubmit,
 }: VenueBookingFormProps) {
   const formId = useId();
+  const todayIso = useTodayIsoDate();
+  const savedProfile = useSavedOrganizerProfile();
+  const wasClamped = initialGuestCount > venue.capacity;
+
   const [date, setDate] = useState(selectedDate);
+  const [endDate, setEndDate] = useState("");
   const [guestCount, setGuestCount] = useState(
-    String(Math.min(initialGuestCount, venue.capacity)),
+    String(Math.max(1, Math.min(initialGuestCount, venue.capacity))),
   );
-  const [organizerName, setOrganizerName] = useState("");
-  const [organizerCompany, setOrganizerCompany] = useState("");
-  const [organizerEmail, setOrganizerEmail] = useState("");
-  const [organizerPhone, setOrganizerPhone] = useState("");
+  const [organizerName, setOrganizerName] = useState<string | null>(null);
+  const [organizerCompany, setOrganizerCompany] = useState<string | null>(null);
+  const [organizerEmail, setOrganizerEmail] = useState<string | null>(null);
+  const [organizerPhone, setOrganizerPhone] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  const effectiveName = organizerName ?? savedProfile?.organizerName ?? "";
+  const effectiveCompany = organizerCompany ?? savedProfile?.organizerCompany ?? "";
+  const effectiveEmail = organizerEmail ?? savedProfile?.organizerEmail ?? "";
+  const effectivePhone = organizerPhone ?? savedProfile?.organizerPhone ?? "";
+
   const effectiveDate = selectedDate || date;
+  const effectiveEndDate = endDate && effectiveDate && endDate >= effectiveDate ? endDate : "";
+  const daysCount = calculateRentalDays(effectiveDate, effectiveEndDate || undefined);
   const isBookedDate = Boolean(effectiveDate && venue.bookedDates.includes(effectiveDate));
   const isPending = status.kind === "pending";
 
-  const subtotalCentavos = venue.pricePerDayCentavos;
+  const subtotalCentavos = venue.pricePerDayCentavos * daysCount;
   const commissionCentavos = calculateCommissionCentavos(subtotalCentavos);
   const totalCentavos = subtotalCentavos + commissionCentavos;
+
+  const validateVenueDate = (value: string): string | undefined => {
+    if (!value) {
+      return "Select an event date.";
+    }
+    if (todayIso && value < todayIso) {
+      return "Choose today or a future date.";
+    }
+    if (venue.bookedDates.includes(value)) {
+      return "This venue is already booked on the selected date.";
+    }
+    return undefined;
+  };
+
+  const validateEndDate = (value: string): string | undefined => {
+    if (!value) {
+      return undefined;
+    }
+    if (effectiveDate && value < effectiveDate) {
+      return "End date must be on or after the start date.";
+    }
+    return undefined;
+  };
+
+  const validateGuestCount = (value: string): string | undefined => {
+    const parsed = Number.parseInt(value, 10);
+    if (!Number.isFinite(parsed) || parsed < 1) {
+      return "Enter at least 1 guest.";
+    }
+    if (parsed > venue.capacity) {
+      return `Maximum capacity is ${venue.capacity} guests.`;
+    }
+    return undefined;
+  };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -99,24 +294,26 @@ export function VenueBookingForm({
     }
 
     const nextErrors: FieldErrors = validateCommonFields({
-      organizerName,
-      organizerCompany,
-      organizerEmail,
-      organizerPhone,
+      organizerName: effectiveName,
+      organizerCompany: effectiveCompany,
+      organizerEmail: effectiveEmail,
+      organizerPhone: effectivePhone,
       notes,
     });
 
-    if (!effectiveDate) {
-      nextErrors.eventDate = "Select an event date.";
-    } else if (venue.bookedDates.includes(effectiveDate)) {
-      nextErrors.eventDate = "This venue is already booked on the selected date.";
+    const dateError = validateVenueDate(effectiveDate);
+    if (dateError) {
+      nextErrors.eventDate = dateError;
     }
 
-    const parsedGuests = Number.parseInt(guestCount, 10);
-    if (!Number.isFinite(parsedGuests) || parsedGuests < 1) {
-      nextErrors.guestCount = "Enter at least 1 guest.";
-    } else if (parsedGuests > venue.capacity) {
-      nextErrors.guestCount = `Maximum capacity is ${venue.capacity} guests.`;
+    const endDateError = validateEndDate(endDate);
+    if (endDateError) {
+      nextErrors.endDate = endDateError;
+    }
+
+    const guestsError = validateGuestCount(guestCount);
+    if (guestsError) {
+      nextErrors.guestCount = guestsError;
     }
 
     setErrors(nextErrors);
@@ -124,17 +321,27 @@ export function VenueBookingForm({
       return;
     }
 
+    saveOrganizerProfile({
+      organizerName: effectiveName.trim(),
+      organizerCompany: effectiveCompany.trim() || undefined,
+      organizerEmail: effectiveEmail.trim(),
+      organizerPhone: effectivePhone.trim(),
+    });
+
+    const parsedGuests = Number.parseInt(guestCount, 10);
     const payload: VenueBookingPayload = {
       listingType: "venue",
       listingId: venue.id,
       eventDate: effectiveDate,
+      endDate: effectiveEndDate && effectiveEndDate > effectiveDate ? effectiveEndDate : undefined,
+      daysCount: daysCount > 1 ? daysCount : undefined,
       quantity: 1,
       guestCount: parsedGuests,
       deliveryCity: null,
-      organizerName: organizerName.trim(),
-      organizerCompany: organizerCompany.trim() || undefined,
-      organizerEmail: organizerEmail.trim(),
-      organizerPhone: organizerPhone.trim(),
+      organizerName: effectiveName.trim(),
+      organizerCompany: effectiveCompany.trim() || undefined,
+      organizerEmail: effectiveEmail.trim(),
+      organizerPhone: effectivePhone.trim(),
       notes: notes.trim() || undefined,
     };
 
@@ -152,18 +359,29 @@ export function VenueBookingForm({
 
       <div className="booking-field-grid">
         <div className="form-field">
-          <label htmlFor={`${formId}-date`}>Event date</label>
-          <input
+          <label htmlFor={`${formId}-date`}>Start date</label>
+          <CustomDatePicker
             id={`${formId}-date`}
-            type="date"
+            ariaLabel="Start date"
             value={effectiveDate}
-            onChange={(e) => {
-              setDate(e.target.value);
-              onDateChange?.(e.target.value);
+            min={todayIso || undefined}
+            bookedDates={venue.bookedDates}
+            placeholder="Select start date"
+            allowClear={false}
+            variant="field"
+            onChange={(nextDate) => {
+              setDate(nextDate);
+              onDateChange?.(nextDate);
               setErrors((prev) => ({ ...prev, eventDate: undefined }));
             }}
-            aria-invalid={Boolean(errors.eventDate || isBookedDate)}
-            aria-describedby={errors.eventDate ? `${formId}-date-err` : undefined}
+            onBlur={() =>
+              setErrors((prev) => ({
+                ...prev,
+                eventDate: validateVenueDate(effectiveDate),
+              }))
+            }
+            ariaInvalid={Boolean(errors.eventDate || isBookedDate)}
+            ariaDescribedBy={errors.eventDate ? `${formId}-date-err` : undefined}
           />
           {errors.eventDate ? (
             <p id={`${formId}-date-err`} className="field-error" role="alert">
@@ -177,55 +395,121 @@ export function VenueBookingForm({
         </div>
 
         <div className="form-field">
-          <label htmlFor={`${formId}-guests`}>Guests (max {venue.capacity})</label>
-          <input
-            id={`${formId}-guests`}
-            type="number"
-            min={1}
-            max={venue.capacity}
-            value={guestCount}
-            onChange={(e) => {
-              setGuestCount(e.target.value);
-              setErrors((prev) => ({ ...prev, guestCount: undefined }));
+          <label htmlFor={`${formId}-end-date`}>End date (optional)</label>
+          <CustomDatePicker
+            id={`${formId}-end-date`}
+            ariaLabel="End date (optional)"
+            value={endDate}
+            min={effectiveDate || todayIso || undefined}
+            bookedDates={venue.bookedDates}
+            placeholder="Same day"
+            allowClear
+            variant="field"
+            onChange={(nextEndDate) => {
+              setEndDate(nextEndDate);
+              setErrors((prev) => ({ ...prev, endDate: undefined }));
             }}
-            aria-invalid={Boolean(errors.guestCount)}
-            aria-describedby={errors.guestCount ? `${formId}-guests-err` : undefined}
+            onBlur={() =>
+              setErrors((prev) => ({
+                ...prev,
+                endDate: validateEndDate(endDate),
+              }))
+            }
+            ariaInvalid={Boolean(errors.endDate)}
+            ariaDescribedBy={errors.endDate ? `${formId}-end-date-err` : undefined}
           />
-          {errors.guestCount ? (
-            <p id={`${formId}-guests-err`} className="field-error" role="alert">
-              {errors.guestCount}
+          {errors.endDate ? (
+            <p id={`${formId}-end-date-err`} className="field-error" role="alert">
+              {errors.endDate}
             </p>
           ) : null}
         </div>
       </div>
 
+      <div className="form-field">
+        <label htmlFor={`${formId}-guests`}>Guests (max {venue.capacity})</label>
+        <StepperControl
+          id={`${formId}-guests`}
+          value={guestCount}
+          min={1}
+          max={venue.capacity}
+          step={5}
+          decrementLabel="Decrease guest count"
+          incrementLabel="Increase guest count"
+          invalid={Boolean(errors.guestCount)}
+          describedBy={errors.guestCount ? `${formId}-guests-err` : undefined}
+          onChange={(val) => {
+            setGuestCount(val);
+            setErrors((prev) => ({ ...prev, guestCount: undefined }));
+          }}
+          onBlur={() =>
+            setErrors((prev) => ({
+              ...prev,
+              guestCount: validateGuestCount(guestCount),
+            }))
+          }
+        />
+        {wasClamped ? (
+          <p className="booking-sub-hint" role="status">
+            Adjusted from {initialGuestCount} to venue capacity ({venue.capacity} guests).
+          </p>
+        ) : null}
+        {errors.guestCount ? (
+          <p id={`${formId}-guests-err`} className="field-error" role="alert">
+            {errors.guestCount}
+          </p>
+        ) : null}
+      </div>
+
       <OrganizerFields
         formId={formId}
-        organizerName={organizerName}
-        organizerCompany={organizerCompany}
-        organizerEmail={organizerEmail}
-        organizerPhone={organizerPhone}
+        organizerName={effectiveName}
+        organizerCompany={effectiveCompany}
+        organizerEmail={effectiveEmail}
+        organizerPhone={effectivePhone}
         notes={notes}
         errors={errors}
         onNameChange={(val) => {
           setOrganizerName(val);
           setErrors((prev) => ({ ...prev, organizerName: undefined }));
         }}
+        onNameBlur={() =>
+          setErrors((prev) => ({
+            ...prev,
+            organizerName: effectiveName.trim() ? undefined : "Enter the organizer's full name.",
+          }))
+        }
         onCompanyChange={setOrganizerCompany}
         onEmailChange={(val) => {
           setOrganizerEmail(val);
           setErrors((prev) => ({ ...prev, organizerEmail: undefined }));
         }}
+        onEmailBlur={() =>
+          setErrors((prev) => ({
+            ...prev,
+            organizerEmail: EMAIL_PATTERN.test(effectiveEmail.trim())
+              ? undefined
+              : "Enter a valid email address.",
+          }))
+        }
         onPhoneChange={(val) => {
           setOrganizerPhone(val);
           setErrors((prev) => ({ ...prev, organizerPhone: undefined }));
         }}
+        onPhoneBlur={() =>
+          setErrors((prev) => ({
+            ...prev,
+            organizerPhone: effectivePhone.trim() ? undefined : "Enter a contact phone number.",
+          }))
+        }
         onNotesChange={setNotes}
       />
 
       <div className="fee-breakdown" aria-label="Fee breakdown">
         <div className="fee-row">
-          <span>Venue · 1 day</span>
+          <span>
+            Venue · {daysCount} {daysCount === 1 ? "day" : "days"}
+          </span>
           <span>{formatPesos(subtotalCentavos)}</span>
         </div>
         <div className="fee-row">
@@ -241,7 +525,14 @@ export function VenueBookingForm({
       <StatusBanner status={status} />
 
       <button type="submit" className="primary-button-full" disabled={isPending}>
-        {isPending ? "Submitting booking…" : "Confirm booking"}
+        {isPending ? (
+          <>
+            <span className="btn-spinner" aria-hidden="true" />
+            Submitting booking…
+          </>
+        ) : (
+          "Confirm booking"
+        )}
       </button>
 
       <p className="booking-demo-note">Demo booking · No payment is collected.</p>
@@ -273,32 +564,103 @@ export function EquipmentBookingForm({
   onSubmit,
 }: EquipmentBookingFormProps) {
   const formId = useId();
+  const todayIso = useTodayIsoDate();
+  const savedProfile = useSavedOrganizerProfile();
+
   const [date, setDate] = useState(selectedDate);
+  const [endDate, setEndDate] = useState("");
   const [deliveryCity, setDeliveryCity] = useState<MetroCebuCity>(
     initialDeliveryCity && equipment.serviceCities.includes(initialDeliveryCity)
       ? initialDeliveryCity
-      : initialDeliveryCity || equipment.serviceCities[0] || "Cebu City",
+      : equipment.serviceCities[0] ?? "Cebu City",
   );
-  const defaultQty = Math.max(equipment.minOrderQuantity, initialQuantity ?? equipment.minOrderQuantity);
+  const defaultQty = Math.max(
+    equipment.minOrderQuantity,
+    initialQuantity ?? equipment.minOrderQuantity,
+  );
   const [quantity, setQuantity] = useState(String(defaultQty));
-  const [organizerName, setOrganizerName] = useState("");
-  const [organizerCompany, setOrganizerCompany] = useState("");
-  const [organizerEmail, setOrganizerEmail] = useState("");
-  const [organizerPhone, setOrganizerPhone] = useState("");
+  const [organizerName, setOrganizerName] = useState<string | null>(null);
+  const [organizerCompany, setOrganizerCompany] = useState<string | null>(null);
+  const [organizerEmail, setOrganizerEmail] = useState<string | null>(null);
+  const [organizerPhone, setOrganizerPhone] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [addedToCartNotice, setAddedToCartNotice] = useState(false);
+
+  const effectiveName = organizerName ?? savedProfile?.organizerName ?? "";
+  const effectiveCompany = organizerCompany ?? savedProfile?.organizerCompany ?? "";
+  const effectiveEmail = organizerEmail ?? savedProfile?.organizerEmail ?? "";
+  const effectivePhone = organizerPhone ?? savedProfile?.organizerPhone ?? "";
 
   const effectiveDate = selectedDate || date;
+  const effectiveEndDate = endDate && effectiveDate && endDate >= effectiveDate ? endDate : "";
+  const daysCount = calculateRentalDays(effectiveDate, effectiveEndDate || undefined);
   const maxStock = availableQuantity ?? equipment.quantityTotal;
   const isOutOfCoverage = !equipment.serviceCities.includes(deliveryCity);
   const isNoStock = availableQuantity !== null && availableQuantity < equipment.minOrderQuantity;
   const isPending = status.kind === "pending";
 
   const parsedQty = Number.parseInt(quantity, 10);
-  const safeQty = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : equipment.minOrderQuantity;
-  const subtotalCentavos = safeQty * equipment.pricePerUnitCentavos;
+  const safeQty =
+    Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : equipment.minOrderQuantity;
+  const subtotalCentavos = safeQty * equipment.pricePerUnitCentavos * daysCount;
+  const deliveryFeeCentavos = equipment.deliveryFeeByCity?.[deliveryCity] ?? 0;
   const commissionCentavos = calculateCommissionCentavos(subtotalCentavos);
-  const totalCentavos = subtotalCentavos + commissionCentavos;
+  const totalCentavos = subtotalCentavos + deliveryFeeCentavos + commissionCentavos;
+  const qtyPresets = computeQuantityPresets(equipment.minOrderQuantity, maxStock);
+
+  const validateEquipmentDate = (value: string): string | undefined => {
+    if (!value) {
+      return "Select an event date.";
+    }
+    if (todayIso && value < todayIso) {
+      return "Choose today or a future date.";
+    }
+    return undefined;
+  };
+
+  const validateEndDate = (value: string): string | undefined => {
+    if (!value) {
+      return undefined;
+    }
+    if (effectiveDate && value < effectiveDate) {
+      return "End date must be on or after the start date.";
+    }
+    return undefined;
+  };
+
+  const validateQuantity = (value: string): string | undefined => {
+    const parsed = Number.parseInt(value, 10);
+    if (!Number.isFinite(parsed) || parsed < equipment.minOrderQuantity) {
+      return `Minimum order is ${equipment.minOrderQuantity} ${pluralizeUnit(
+        equipment.unitLabel,
+        equipment.minOrderQuantity,
+      )}.`;
+    }
+    if (parsed > maxStock) {
+      return `Only ${maxStock} ${pluralizeUnit(equipment.unitLabel, maxStock)} available on this date.`;
+    }
+    return undefined;
+  };
+
+  const handleAddToCart = () => {
+    const qtyError = validateQuantity(quantity);
+    if (qtyError) {
+      setErrors((prev) => ({ ...prev, quantity: qtyError }));
+      return;
+    }
+    addToCart({
+      listingId: equipment.id,
+      listingSlug: equipment.slug,
+      listingName: equipment.name,
+      imageUrl: equipment.imageUrl,
+      quantity: safeQty,
+      unitLabel: equipment.unitLabel,
+      pricePerUnitCentavos: equipment.pricePerUnitCentavos,
+    });
+    setAddedToCartNotice(true);
+    window.setTimeout(() => setAddedToCartNotice(false), 2500);
+  };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -307,28 +669,30 @@ export function EquipmentBookingForm({
     }
 
     const nextErrors: FieldErrors = validateCommonFields({
-      organizerName,
-      organizerCompany,
-      organizerEmail,
-      organizerPhone,
+      organizerName: effectiveName,
+      organizerCompany: effectiveCompany,
+      organizerEmail: effectiveEmail,
+      organizerPhone: effectivePhone,
       notes,
     });
 
-    if (!effectiveDate) {
-      nextErrors.eventDate = "Select an event date.";
+    const dateError = validateEquipmentDate(effectiveDate);
+    if (dateError) {
+      nextErrors.eventDate = dateError;
+    }
+
+    const endDateError = validateEndDate(endDate);
+    if (endDateError) {
+      nextErrors.endDate = endDateError;
     }
 
     if (!equipment.serviceCities.includes(deliveryCity)) {
       nextErrors.deliveryCity = `${equipment.name} does not deliver to ${deliveryCity}. Choose ${equipment.serviceCities.join(", ")}.`;
     }
 
-    if (!Number.isFinite(parsedQty) || parsedQty < equipment.minOrderQuantity) {
-      nextErrors.quantity = `Minimum order is ${equipment.minOrderQuantity} ${pluralizeUnit(
-        equipment.unitLabel,
-        equipment.minOrderQuantity,
-      )}.`;
-    } else if (parsedQty > maxStock) {
-      nextErrors.quantity = `Only ${maxStock} ${pluralizeUnit(equipment.unitLabel, maxStock)} available on this date.`;
+    const qtyError = validateQuantity(quantity);
+    if (qtyError) {
+      nextErrors.quantity = qtyError;
     }
 
     setErrors(nextErrors);
@@ -336,17 +700,27 @@ export function EquipmentBookingForm({
       return;
     }
 
+    saveOrganizerProfile({
+      organizerName: effectiveName.trim(),
+      organizerCompany: effectiveCompany.trim() || undefined,
+      organizerEmail: effectiveEmail.trim(),
+      organizerPhone: effectivePhone.trim(),
+    });
+
     const payload: EquipmentBookingPayload = {
       listingType: "equipment",
       listingId: equipment.id,
       eventDate: effectiveDate,
+      endDate: effectiveEndDate && effectiveEndDate > effectiveDate ? effectiveEndDate : undefined,
+      daysCount: daysCount > 1 ? daysCount : undefined,
       quantity: parsedQty,
       guestCount: null,
       deliveryCity,
-      organizerName: organizerName.trim(),
-      organizerCompany: organizerCompany.trim() || undefined,
-      organizerEmail: organizerEmail.trim(),
-      organizerPhone: organizerPhone.trim(),
+      deliveryFeeCentavos: deliveryFeeCentavos > 0 ? deliveryFeeCentavos : undefined,
+      organizerName: effectiveName.trim(),
+      organizerCompany: effectiveCompany.trim() || undefined,
+      organizerEmail: effectiveEmail.trim(),
+      organizerPhone: effectivePhone.trim(),
       notes: notes.trim() || undefined,
     };
 
@@ -370,18 +744,28 @@ export function EquipmentBookingForm({
 
       <div className="booking-field-grid">
         <div className="form-field">
-          <label htmlFor={`${formId}-date`}>Event date</label>
-          <input
+          <label htmlFor={`${formId}-date`}>Start date</label>
+          <CustomDatePicker
             id={`${formId}-date`}
-            type="date"
+            ariaLabel="Start date"
             value={effectiveDate}
-            onChange={(e) => {
-              setDate(e.target.value);
-              onDateChange?.(e.target.value);
+            min={todayIso || undefined}
+            placeholder="Select start date"
+            allowClear={false}
+            variant="field"
+            onChange={(nextDate) => {
+              setDate(nextDate);
+              onDateChange?.(nextDate);
               setErrors((prev) => ({ ...prev, eventDate: undefined }));
             }}
-            aria-invalid={Boolean(errors.eventDate)}
-            aria-describedby={errors.eventDate ? `${formId}-date-err` : undefined}
+            onBlur={() =>
+              setErrors((prev) => ({
+                ...prev,
+                eventDate: validateEquipmentDate(effectiveDate),
+              }))
+            }
+            ariaInvalid={Boolean(errors.eventDate)}
+            ariaDescribedBy={errors.eventDate ? `${formId}-date-err` : undefined}
           />
           {errors.eventDate ? (
             <p id={`${formId}-date-err`} className="field-error" role="alert">
@@ -391,57 +775,121 @@ export function EquipmentBookingForm({
         </div>
 
         <div className="form-field">
-          <label htmlFor={`${formId}-city`}>Delivery city</label>
-          <select
-            id={`${formId}-city`}
-            value={deliveryCity}
-            onChange={(e) => {
-              const raw = e.target.value;
-              if (isMetroCebuCity(raw)) {
-                setDeliveryCity(raw);
-                onDeliveryCityChange?.(raw);
-                setErrors((prev) => ({ ...prev, deliveryCity: undefined }));
-              }
+          <label htmlFor={`${formId}-end-date`}>End date (optional)</label>
+          <CustomDatePicker
+            id={`${formId}-end-date`}
+            ariaLabel="End date (optional)"
+            value={endDate}
+            min={effectiveDate || todayIso || undefined}
+            placeholder="Same day"
+            allowClear
+            variant="field"
+            onChange={(nextEndDate) => {
+              setEndDate(nextEndDate);
+              setErrors((prev) => ({ ...prev, endDate: undefined }));
             }}
-            aria-invalid={Boolean(errors.deliveryCity || isOutOfCoverage)}
-            aria-describedby={errors.deliveryCity ? `${formId}-city-err` : undefined}
-          >
-            {METRO_CEBU_CITIES.map((city) => (
-              <option key={city} value={city}>
-                {city}
-                {equipment.serviceCities.includes(city) ? "" : " (outside coverage)"}
-              </option>
-            ))}
-          </select>
-          {errors.deliveryCity ? (
-            <p id={`${formId}-city-err`} className="field-error" role="alert">
-              {errors.deliveryCity}
-            </p>
-          ) : isOutOfCoverage ? (
-            <p className="field-error" role="alert">
-              Outside delivery coverage ({equipment.serviceCities.join(", ")}).
+            onBlur={() =>
+              setErrors((prev) => ({
+                ...prev,
+                endDate: validateEndDate(endDate),
+              }))
+            }
+            ariaInvalid={Boolean(errors.endDate)}
+            ariaDescribedBy={errors.endDate ? `${formId}-end-date-err` : undefined}
+          />
+          {errors.endDate ? (
+            <p id={`${formId}-end-date-err`} className="field-error" role="alert">
+              {errors.endDate}
             </p>
           ) : null}
         </div>
       </div>
 
       <div className="form-field">
+        <label htmlFor={`${formId}-city`}>Delivery city</label>
+        <CustomSelect
+          id={`${formId}-city`}
+          ariaLabel="Delivery city"
+          value={deliveryCity}
+          variant="field"
+          options={METRO_CEBU_CITIES.map((city) => {
+            const supported = equipment.serviceCities.includes(city);
+            const fee = equipment.deliveryFeeByCity?.[city];
+            return {
+              value: city,
+              label: city,
+              disabled: !supported,
+              hint: supported
+                ? fee !== undefined
+                  ? `+${formatPesos(fee)} delivery`
+                  : undefined
+                : "Outside coverage",
+            };
+          })}
+          onChange={(raw) => {
+            if (isMetroCebuCity(raw) && equipment.serviceCities.includes(raw)) {
+              setDeliveryCity(raw);
+              onDeliveryCityChange?.(raw);
+              setErrors((prev) => ({ ...prev, deliveryCity: undefined }));
+            }
+          }}
+          ariaInvalid={Boolean(errors.deliveryCity || isOutOfCoverage)}
+          ariaDescribedBy={errors.deliveryCity ? `${formId}-city-err` : undefined}
+        />
+        {errors.deliveryCity ? (
+          <p id={`${formId}-city-err`} className="field-error" role="alert">
+            {errors.deliveryCity}
+          </p>
+        ) : isOutOfCoverage ? (
+          <p className="field-error" role="alert">
+            Outside delivery coverage ({equipment.serviceCities.join(", ")}).
+          </p>
+        ) : null}
+      </div>
+
+      <div className="form-field">
         <label htmlFor={`${formId}-qty`}>
           Quantity ({pluralizeUnit(equipment.unitLabel, 2)})
         </label>
-        <input
+        <StepperControl
           id={`${formId}-qty`}
-          type="number"
+          value={quantity}
           min={equipment.minOrderQuantity}
           max={Math.max(equipment.minOrderQuantity, maxStock)}
-          value={quantity}
-          onChange={(e) => {
-            setQuantity(e.target.value);
+          step={equipment.minOrderQuantity >= 10 ? 5 : 1}
+          decrementLabel={`Decrease ${equipment.unitLabel} quantity`}
+          incrementLabel={`Increase ${equipment.unitLabel} quantity`}
+          invalid={Boolean(errors.quantity || isNoStock)}
+          describedBy={errors.quantity ? `${formId}-qty-err` : undefined}
+          onChange={(val) => {
+            setQuantity(val);
             setErrors((prev) => ({ ...prev, quantity: undefined }));
           }}
-          aria-invalid={Boolean(errors.quantity || isNoStock)}
-          aria-describedby={errors.quantity ? `${formId}-qty-err` : undefined}
+          onBlur={() =>
+            setErrors((prev) => ({
+              ...prev,
+              quantity: validateQuantity(quantity),
+            }))
+          }
         />
+        {qtyPresets.length > 1 ? (
+          <div className="qty-preset-row" role="group" aria-label="Quick quantity presets">
+            {qtyPresets.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className="qty-preset-chip"
+                data-active={parsedQty === preset}
+                onClick={() => {
+                  setQuantity(String(preset));
+                  setErrors((prev) => ({ ...prev, quantity: undefined }));
+                }}
+              >
+                {preset} {pluralizeUnit(equipment.unitLabel, preset)}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {errors.quantity ? (
           <p id={`${formId}-qty-err`} className="field-error" role="alert">
             {errors.quantity}
@@ -455,25 +903,45 @@ export function EquipmentBookingForm({
 
       <OrganizerFields
         formId={formId}
-        organizerName={organizerName}
-        organizerCompany={organizerCompany}
-        organizerEmail={organizerEmail}
-        organizerPhone={organizerPhone}
+        organizerName={effectiveName}
+        organizerCompany={effectiveCompany}
+        organizerEmail={effectiveEmail}
+        organizerPhone={effectivePhone}
         notes={notes}
         errors={errors}
         onNameChange={(val) => {
           setOrganizerName(val);
           setErrors((prev) => ({ ...prev, organizerName: undefined }));
         }}
+        onNameBlur={() =>
+          setErrors((prev) => ({
+            ...prev,
+            organizerName: effectiveName.trim() ? undefined : "Enter the organizer's full name.",
+          }))
+        }
         onCompanyChange={setOrganizerCompany}
         onEmailChange={(val) => {
           setOrganizerEmail(val);
           setErrors((prev) => ({ ...prev, organizerEmail: undefined }));
         }}
+        onEmailBlur={() =>
+          setErrors((prev) => ({
+            ...prev,
+            organizerEmail: EMAIL_PATTERN.test(effectiveEmail.trim())
+              ? undefined
+              : "Enter a valid email address.",
+          }))
+        }
         onPhoneChange={(val) => {
           setOrganizerPhone(val);
           setErrors((prev) => ({ ...prev, organizerPhone: undefined }));
         }}
+        onPhoneBlur={() =>
+          setErrors((prev) => ({
+            ...prev,
+            organizerPhone: effectivePhone.trim() ? undefined : "Enter a contact phone number.",
+          }))
+        }
         onNotesChange={setNotes}
       />
 
@@ -482,9 +950,16 @@ export function EquipmentBookingForm({
           <span>
             {safeQty} {pluralizeUnit(equipment.unitLabel, safeQty)} ×{" "}
             {formatPesos(equipment.pricePerUnitCentavos)}
+            {daysCount > 1 ? ` × ${daysCount} days` : ""}
           </span>
           <span>{formatPesos(subtotalCentavos)}</span>
         </div>
+        {deliveryFeeCentavos > 0 ? (
+          <div className="fee-row">
+            <span>Delivery ({deliveryCity})</span>
+            <span>{formatPesos(deliveryFeeCentavos)}</span>
+          </div>
+        ) : null}
         <div className="fee-row">
           <span>Platform fee · 10%</span>
           <span>{formatPesos(commissionCentavos)}</span>
@@ -497,9 +972,32 @@ export function EquipmentBookingForm({
 
       <StatusBanner status={status} />
 
-      <button type="submit" className="primary-button-full" disabled={isPending}>
-        {isPending ? "Submitting booking…" : "Confirm booking"}
-      </button>
+      <div style={{ display: "grid", gap: "8px" }}>
+        <button
+          type="submit"
+          className="primary-button-full"
+          disabled={isPending || isOutOfCoverage || isNoStock}
+        >
+          {isPending ? (
+            <>
+              <span className="btn-spinner" aria-hidden="true" />
+              Submitting booking…
+            </>
+          ) : (
+            "Confirm booking"
+          )}
+        </button>
+
+        <button
+          type="button"
+          className="secondary-button-pill"
+          style={{ width: "100%", justifyContent: "center" }}
+          disabled={isNoStock}
+          onClick={handleAddToCart}
+        >
+          {addedToCartNotice ? "Added to setup cart!" : "Add to setup cart"}
+        </button>
+      </div>
 
       <p className="booking-demo-note">Demo booking · No payment is collected.</p>
     </form>
@@ -515,9 +1013,12 @@ function OrganizerFields({
   notes,
   errors,
   onNameChange,
+  onNameBlur,
   onCompanyChange,
   onEmailChange,
+  onEmailBlur,
   onPhoneChange,
+  onPhoneBlur,
   onNotesChange,
 }: {
   formId: string;
@@ -528,9 +1029,12 @@ function OrganizerFields({
   notes: string;
   errors: FieldErrors;
   onNameChange: (val: string) => void;
+  onNameBlur: () => void;
   onCompanyChange: (val: string) => void;
   onEmailChange: (val: string) => void;
+  onEmailBlur: () => void;
   onPhoneChange: (val: string) => void;
+  onPhoneBlur: () => void;
   onNotesChange: (val: string) => void;
 }) {
   return (
@@ -544,6 +1048,7 @@ function OrganizerFields({
           placeholder="Marco Reyes"
           value={organizerName}
           onChange={(e) => onNameChange(e.target.value)}
+          onBlur={onNameBlur}
           aria-invalid={Boolean(errors.organizerName)}
           aria-describedby={errors.organizerName ? `${formId}-name-err` : undefined}
         />
@@ -574,6 +1079,7 @@ function OrganizerFields({
             placeholder="marco@company.ph"
             value={organizerEmail}
             onChange={(e) => onEmailChange(e.target.value)}
+            onBlur={onEmailBlur}
             aria-invalid={Boolean(errors.organizerEmail)}
             aria-describedby={errors.organizerEmail ? `${formId}-email-err` : undefined}
           />
@@ -592,6 +1098,7 @@ function OrganizerFields({
             placeholder="+63 917 555 0142"
             value={organizerPhone}
             onChange={(e) => onPhoneChange(e.target.value)}
+            onBlur={onPhoneBlur}
             aria-invalid={Boolean(errors.organizerPhone)}
             aria-describedby={errors.organizerPhone ? `${formId}-phone-err` : undefined}
           />

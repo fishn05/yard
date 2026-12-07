@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookingConfirmationView } from "@/components/booking-confirmation-view";
 import { FIXTURE_BOOKINGS } from "@/lib/fixtures";
@@ -18,8 +17,17 @@ async function BookingDetailContent({
   const sp = await searchParams;
   const baseBooking = FIXTURE_BOOKINGS.find((item) => item.reference === ref);
 
+  const flow = typeof sp.flow === "string" ? sp.flow : null;
+
   if (!baseBooking) {
-    notFound();
+    return (
+      <BookingConfirmationView
+        booking={null}
+        requestedRef={ref}
+        flow={flow}
+        allowCancel={true}
+      />
+    );
   }
 
   const statusOverride =
@@ -29,12 +37,12 @@ async function BookingDetailContent({
         ? ("confirmed" as const)
         : baseBooking.status;
 
-  const flow = typeof sp.flow === "string" ? sp.flow : null;
-
   return (
     <BookingConfirmationView
       booking={{ ...baseBooking, status: statusOverride }}
+      requestedRef={ref}
       flow={flow}
+      allowCancel={true}
     />
   );
 }

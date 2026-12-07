@@ -2,10 +2,31 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, MapPin } from "lucide-react";
-import { useRef, useState } from "react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Expand,
+  ExternalLink,
+  Heart,
+  MapPin,
+  MessageSquare,
+  Share2,
+  ShieldCheck,
+  Star,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { VenueBookingForm } from "@/components/booking-forms";
+import { useTodayIsoDate, VenueBookingForm } from "@/components/booking-forms";
+import {
+  createVenueBookingSummary,
+  loadFavorites,
+  saveDemoBooking,
+  STORAGE_SYNC_EVENT,
+  toggleFavorite,
+} from "@/lib/booking-draft";
 import {
   buildContextQuery,
   formatEventDate,
@@ -14,13 +35,77 @@ import {
 } from "@/lib/format";
 import type { BookingFormStatus, VenueBookingPayload, VenueDetail } from "@/lib/types";
 
-const DECEMBER_2026_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 const WEEKDAY_HEADERS = ["M", "T", "W", "T", "F", "S", "S"] as const;
-const DEC_2026_LEADING_BLANKS = 1;
 
-function toDec2026Iso(day: number): string {
-  return `2026-12-${String(day).padStart(2, "0")}`;
+interface YearMonth {
+  year: number;
+  month: number;
 }
+
+function parseIsoYearMonth(iso: string): YearMonth | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) {
+    return null;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  if (!Number.isFinite(year) || !Number.isFinite(month) || month < 0 || month > 11) {
+    return null;
+  }
+  return { year, month };
+}
+
+function toIsoDate(year: number, month: number, day: number): string {
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function formatMonthYear(year: number, month: number): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(year, month, 1));
+}
+
+function getDaysInMonth(year: number, month: number): number {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+function getLeadingBlanks(year: number, month: number): number {
+  return (new Date(year, month, 1).getDay() + 6) % 7;
+}
+
+function subscribeStorage(callback: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  window.addEventListener(STORAGE_SYNC_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(STORAGE_SYNC_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+let lastFavRaw: string | null = null;
+let lastFavList: Array<string> = [];
+
+function getFavoritesSnapshot(): Array<string> {
+  if (typeof window === "undefined") {
+    return lastFavList;
+  }
+  try {
+    const raw = window.sessionStorage.getItem("yard:favorites");
+    if (raw !== lastFavRaw) {
+      lastFavRaw = raw;
+      lastFavList = loadFavorites();
+    }
+    return lastFavList;
+  } catch {
+    return lastFavList;
+  }
+}
+
+const EMPTY_FAVORITES: Array<string> = [];
 
 export interface VenueDetailViewProps {
   venue: VenueDetail;
@@ -44,6 +129,17 @@ export function VenueDetailView({
   bookingFormSlot,
 }: VenueDetailViewProps) {
   const router = useRouter();
+  const todayIso = useTodayIsoDate();
+  const todayYm = todayIso ? parseIsoYearMonth(todayIso) : null;
+  const favorites = useSyncExternalStore(
+    subscribeStorage,
+    getFavoritesSnapshot,
+    () => EMPTY_FAVORITES,
+  );
+  const isFavorited = favorites.includes(venue.id);
+
+  const photos = venue.imageUrls.length > 0 ? venue.imageUrls : [venue.imageUrl];
+
   const defaultOpenDate =
     initialDate && !venue.bookedDates.includes(initialDate)
       ? initialDate
@@ -52,17 +148,99 @@ export function VenueDetailView({
         : "2026-12-21";
 
   const [selectedDate, setSelectedDate] = useState(defaultOpenDate);
+  const [calendarMonth, setCalendarMonth] = useState<YearMonth>(
+    () => parseIsoYearMonth(defaultOpenDate) ?? { year: 2026, month: 11 },
+  );
   const [localStatus, setLocalStatus] = useState<BookingFormStatus>({ kind: "idle" });
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+  const [quoteName, setQuoteName] = useState("");
+  const [quoteEmail, setQuoteEmail] = useState("");
+  const [quoteMessage, setQuoteMessage] = useState("");
+  const [quoteSent, setQuoteSent] = useState(false);
+
   const dayButtonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const bookingRailRef = useRef<HTMLElement | null>(null);
+  const heroTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const lightboxCloseRef = useRef<HTMLButtonElement | null>(null);
+  const quoteTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const quoteCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const effectiveStatus = formStatus ?? localStatus;
+  const daysInMonth = getDaysInMonth(calendarMonth.year, calendarMonth.month);
+  const leadingBlanks = getLeadingBlanks(calendarMonth.year, calendarMonth.month);
+  const monthDays = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const monthLabel = formatMonthYear(calendarMonth.year, calendarMonth.month);
+  const isAtCurrentMonth = todayYm
+    ? calendarMonth.year < todayYm.year ||
+      (calendarMonth.year === todayYm.year && calendarMonth.month <= todayYm.month)
+    : false;
 
-  const handleSelectDate = (isoDate: string) => {
-    if (venue.bookedDates.includes(isoDate)) {
+  useEffect(() => {
+    if (lightboxIndex === null) {
       return;
     }
+    lightboxCloseRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightboxIndex(null);
+        heroTriggerRef.current?.focus();
+      } else if (event.key === "ArrowRight") {
+        setLightboxIndex((prev) => (prev === null ? null : (prev + 1) % photos.length));
+      } else if (event.key === "ArrowLeft") {
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev - 1 + photos.length) % photos.length,
+        );
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxIndex, photos.length]);
+
+  useEffect(() => {
+    if (!quoteModalOpen) {
+      return;
+    }
+    quoteCloseRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setQuoteModalOpen(false);
+        quoteTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [quoteModalOpen]);
+
+  const handleSelectDate = (isoDate: string) => {
     setSelectedDate(isoDate);
     onDateSelect?.(isoDate);
+    const parsedYm = parseIsoYearMonth(isoDate);
+    if (parsedYm) {
+      setCalendarMonth(parsedYm);
+    }
+  };
+
+  const handlePrevMonth = () => {
+    if (isAtCurrentMonth) {
+      return;
+    }
+    setCalendarMonth((prev) =>
+      prev.month === 0
+        ? { year: prev.year - 1, month: 11 }
+        : { year: prev.year, month: prev.month - 1 },
+    );
+  };
+
+  const handleNextMonth = () => {
+    setCalendarMonth((prev) =>
+      prev.month === 11
+        ? { year: prev.year + 1, month: 0 }
+        : { year: prev.year, month: prev.month + 1 },
+    );
   };
 
   const handleCalendarKeyDown = (
@@ -85,9 +263,33 @@ export function VenueDetailView({
     }
     event.preventDefault();
     const targetDay = currentDay + delta;
-    if (targetDay >= 1 && targetDay <= 31) {
+    if (targetDay >= 1 && targetDay <= daysInMonth) {
       dayButtonRefs.current[targetDay]?.focus();
     }
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(venue.supplier.contactEmail);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      // Clipboard may be unavailable
+    }
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      // Clipboard may be unavailable
+    }
+  };
+
+  const handleScrollToBooking = () => {
+    bookingRailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleDefaultSubmit = (payload: VenueBookingPayload) => {
@@ -96,14 +298,29 @@ export function VenueDetailView({
       return;
     }
     setLocalStatus({ kind: "pending" });
-    const confirmationQuery = buildContextQuery({
-      date: payload.eventDate,
-      city: venue.city,
-      flow: flow === "both" ? "both" : null,
-      guests: payload.guestCount,
+    const summary = createVenueBookingSummary(venue, payload);
+    const draftKey = saveDemoBooking(summary, { flow });
+    const sp = new URLSearchParams({
+      ref: summary.reference,
+      draft: draftKey,
     });
-    router.push(`/bookings/YRD-DEMO-V001${confirmationQuery}`);
+    if (flow === "both") {
+      sp.set("flow", "both");
+    }
+    router.push(`/booking/confirmation?${sp.toString()}`);
   };
+
+  const handleQuoteSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!quoteName.trim() || !quoteEmail.trim() || !quoteMessage.trim()) {
+      return;
+    }
+    setQuoteSent(true);
+  };
+
+  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${venue.address}, ${venue.city}, Cebu`,
+  )}`;
 
   return (
     <main id="main-content" className="page-shell container">
@@ -116,19 +333,107 @@ export function VenueDetailView({
       </nav>
 
       <div className="detail-photo-hero">
-        <img src={venue.imageUrl} alt={venue.name} />
+        {photos.length > 1 ? (
+          <div className="gallery-grid">
+            <button
+              ref={heroTriggerRef}
+              type="button"
+              className="gallery-grid-main"
+              onClick={() => setLightboxIndex(0)}
+              aria-label={`View photo 1 of ${photos.length} for ${venue.name}`}
+            >
+              <img src={photos[0]} alt={venue.name} />
+            </button>
+            {photos.slice(1, 3).map((src, idx) => (
+              <button
+                key={`${src}-${idx}`}
+                type="button"
+                className="gallery-grid-tile"
+                onClick={() => setLightboxIndex(idx + 1)}
+                aria-label={`View photo ${idx + 2} of ${photos.length} for ${venue.name}`}
+              >
+                <img src={src} alt={`${venue.name} view ${idx + 2}`} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <img src={photos[0]} alt={venue.name} />
+        )}
+        <button
+          ref={photos.length <= 1 ? heroTriggerRef : undefined}
+          type="button"
+          className="gallery-zoom-trigger"
+          onClick={() => setLightboxIndex(0)}
+          aria-label={`Open photo gallery for ${venue.name}`}
+        >
+          <Expand size={14} aria-hidden="true" />
+          View all photos ({photos.length})
+        </button>
       </div>
 
       <div className="detail-layout">
         <div className="detail-main">
           <header className="detail-title-block">
-            <h1>{venue.name}</h1>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <h1>{venue.name}</h1>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <button
+                  type="button"
+                  className="favorite-btn"
+                  data-active={isFavorited}
+                  aria-pressed={isFavorited}
+                  onClick={() => toggleFavorite(venue.id)}
+                >
+                  <Heart size={15} aria-hidden="true" />
+                  {isFavorited ? "Saved" : "Save"}
+                </button>
+                <button
+                  type="button"
+                  className="share-btn"
+                  onClick={() => {
+                    void handleShare();
+                  }}
+                >
+                  <Share2 size={15} aria-hidden="true" />
+                  {copiedShare ? "Link copied!" : "Share"}
+                </button>
+              </div>
+            </div>
             <p className="detail-subtitle">
               {venue.city} · {getVenueCategoryLabel(venue.category)} · Up to {venue.capacity} guests
             </p>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", marginTop: "6px" }}>
+              <span className="rating-badge">
+                <Star size={14} fill="currentColor" aria-hidden="true" />
+                {venue.rating.toFixed(1)} ({venue.reviewCount} reviews)
+              </span>
+              {venue.verifiedSupplier ? (
+                <span className="verified-badge">
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  Verified supplier
+                </span>
+              ) : null}
+            </div>
             <p className="detail-address">
               <MapPin size={15} aria-hidden="true" />
               <span>{venue.address}</span>
+              <a
+                href={mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-action-link"
+              >
+                Open in Maps
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
             </p>
           </header>
 
@@ -155,10 +460,45 @@ export function VenueDetailView({
 
           <hr className="detail-divider" />
 
+          <section className="detail-section" aria-labelledby="venue-rules-title">
+            <h2 id="venue-rules-title">Policies &amp; house rules</h2>
+            <div className="rules-card">
+              <p style={{ margin: 0, fontWeight: 600 }}>{venue.cancellationPolicy}</p>
+              <ul className="policy-list">
+                {venue.houseRules.map((rule) => (
+                  <li key={rule}>• {rule}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <hr className="detail-divider" />
+
           <section className="detail-section" aria-labelledby="venue-calendar-title">
             <div className="calendar-header-row">
               <div>
-                <h2 id="venue-calendar-title">December 2026</h2>
+                <div className="calendar-nav-row">
+                  <button
+                    type="button"
+                    className="calendar-nav-btn"
+                    onClick={handlePrevMonth}
+                    disabled={isAtCurrentMonth}
+                    aria-label="Previous month"
+                  >
+                    <ChevronLeft size={16} aria-hidden="true" />
+                  </button>
+                  <h2 id="venue-calendar-title" className="calendar-month-label">
+                    {monthLabel}
+                  </h2>
+                  <button
+                    type="button"
+                    className="calendar-nav-btn"
+                    onClick={handleNextMonth}
+                    aria-label="Next month"
+                  >
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
                 <p className="calendar-caption">
                   Selected: <strong>{formatEventDate(selectedDate)}</strong> ·{" "}
                   {formatPesos(venue.pricePerDayCentavos)} / day
@@ -180,18 +520,20 @@ export function VenueDetailView({
               </div>
             </div>
 
-            <div className="calendar-grid" role="grid" aria-label="December 2026 availability">
+            <div className="calendar-grid" role="grid" aria-label={`${monthLabel} availability`}>
               {WEEKDAY_HEADERS.map((wd, idx) => (
                 <div key={`${wd}-${idx}`} className="calendar-weekday" role="columnheader">
                   {wd}
                 </div>
               ))}
-              {Array.from({ length: DEC_2026_LEADING_BLANKS }, (_, i) => (
+              {Array.from({ length: leadingBlanks }, (_, i) => (
                 <div key={`blank-${i}`} className="calendar-blank" aria-hidden="true" />
               ))}
-              {DECEMBER_2026_DAYS.map((day) => {
-                const iso = toDec2026Iso(day);
+              {monthDays.map((day) => {
+                const iso = toIsoDate(calendarMonth.year, calendarMonth.month, day);
                 const isBooked = venue.bookedDates.includes(iso);
+                const isPast = Boolean(todayIso && iso < todayIso);
+                const isDisabled = isBooked || isPast;
                 const isSelected = selectedDate === iso;
                 return (
                   <button
@@ -200,11 +542,20 @@ export function VenueDetailView({
                       dayButtonRefs.current[day] = el;
                     }}
                     type="button"
-                    disabled={isBooked}
+                    disabled={isDisabled}
                     aria-pressed={isSelected}
-                    aria-label={`${formatEventDate(iso)}${isBooked ? ", unavailable" : isSelected ? ", selected" : ", available"}`}
+                    aria-label={`${formatEventDate(iso)}${
+                      isBooked
+                        ? ", unavailable"
+                        : isPast
+                          ? ", past date"
+                          : isSelected
+                            ? ", selected"
+                            : ", available"
+                    }`}
                     className="calendar-day"
                     data-booked={isBooked}
+                    data-past={isPast}
                     data-selected={isSelected}
                     onClick={() => handleSelectDate(iso)}
                     onKeyDown={(e) => handleCalendarKeyDown(e, day)}
@@ -218,15 +569,91 @@ export function VenueDetailView({
 
           <hr className="detail-divider" />
 
+          <section className="detail-section" aria-labelledby="venue-location-title">
+            <h2 id="venue-location-title">Location in Metro Cebu</h2>
+            <div className="location-preview-card">
+              <div>
+                <strong>{venue.city}</strong>
+                <p style={{ margin: "4px 0 0", fontSize: "0.9rem" }}>{venue.address}</p>
+              </div>
+              <a
+                href={mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="secondary-button-pill"
+              >
+                <MapPin size={14} aria-hidden="true" />
+                Open in Maps
+              </a>
+            </div>
+          </section>
+
+          <hr className="detail-divider" />
+
+          <section className="detail-section" aria-labelledby="venue-reviews-title">
+            <h2 id="venue-reviews-title">
+              Reviews · {venue.rating.toFixed(1)} ({venue.reviewCount})
+            </h2>
+            <div className="reviews-grid">
+              {venue.reviews.map((review) => (
+                <article key={review.id} className="review-card">
+                  <div className="review-card-head">
+                    <strong>{review.author}</strong>
+                    <span className="rating-badge">
+                      <Star size={13} fill="currentColor" aria-hidden="true" />
+                      {review.rating.toFixed(1)} · {review.date}
+                    </span>
+                  </div>
+                  <p>{review.comment}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <hr className="detail-divider" />
+
           <section className="supplier-card" aria-labelledby="venue-supplier-title">
-            <h2 id="venue-supplier-title">{venue.supplier.name}</h2>
-            <p>
-              {venue.city} · Metro Cebu · {venue.supplier.contactEmail}
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
+              <h2 id="venue-supplier-title">{venue.supplier.name}</h2>
+              {venue.verifiedSupplier ? (
+                <span className="verified-badge">
+                  <ShieldCheck size={13} aria-hidden="true" />
+                  Verified
+                </span>
+              ) : null}
+            </div>
+            <p className="supplier-meta">
+              <span>{venue.city} · Metro Cebu · </span>
+              <a href={`mailto:${venue.supplier.contactEmail}`} className="inline-action-link">
+                {venue.supplier.contactEmail}
+              </a>
+              <button
+                type="button"
+                className="secondary-button-pill supplier-copy-btn"
+                onClick={() => {
+                  void handleCopyEmail();
+                }}
+              >
+                <Copy size={13} aria-hidden="true" />
+                {copiedEmail ? "Copied!" : "Copy email"}
+              </button>
+              <button
+                ref={quoteTriggerRef}
+                type="button"
+                className="secondary-button-pill"
+                onClick={() => {
+                  setQuoteSent(false);
+                  setQuoteModalOpen(true);
+                }}
+              >
+                <MessageSquare size={13} aria-hidden="true" />
+                Message supplier
+              </button>
             </p>
           </section>
         </div>
 
-        <aside className="detail-rail" aria-label="Booking form">
+        <aside ref={bookingRailRef} className="detail-rail" aria-label="Booking form">
           {bookingFormSlot ?? (
             <VenueBookingForm
               venue={venue}
@@ -239,6 +666,171 @@ export function VenueDetailView({
           )}
         </aside>
       </div>
+
+      <div className="mobile-sticky-bar">
+        <div className="mobile-sticky-price">
+          <strong>{formatPesos(venue.pricePerDayCentavos)}</strong>
+          <span> / day · {formatEventDate(selectedDate)}</span>
+        </div>
+        <button type="button" className="primary-button-pill" onClick={handleScrollToBooking}>
+          Book now
+        </button>
+      </div>
+
+      {lightboxIndex !== null ? (
+        <div
+          className="gallery-lightbox"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setLightboxIndex(null);
+              heroTriggerRef.current?.focus();
+            }
+          }}
+        >
+          <div
+            className="gallery-lightbox-content"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${venue.name} photo ${lightboxIndex + 1} of ${photos.length}`}
+          >
+            <div className="gallery-lightbox-controls">
+              <button
+                type="button"
+                className="gallery-nav-btn"
+                onClick={() =>
+                  setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length)
+                }
+                aria-label="Previous photo"
+              >
+                <ChevronLeft size={20} aria-hidden="true" />
+              </button>
+              <span style={{ color: "#ffffff", fontSize: "0.875rem", fontWeight: 600 }}>
+                {venue.name} · {lightboxIndex + 1} / {photos.length}
+              </span>
+              <button
+                type="button"
+                className="gallery-nav-btn"
+                onClick={() => setLightboxIndex((lightboxIndex + 1) % photos.length)}
+                aria-label="Next photo"
+              >
+                <ChevronRight size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <img src={photos[lightboxIndex]} alt={`${venue.name} view ${lightboxIndex + 1}`} />
+            {photos.length > 1 ? (
+              <div className="gallery-thumbs">
+                {photos.map((src, idx) => (
+                  <button
+                    key={`${src}-thumb-${idx}`}
+                    type="button"
+                    className="gallery-thumb"
+                    data-active={idx === lightboxIndex}
+                    onClick={() => setLightboxIndex(idx)}
+                    aria-label={`Select photo ${idx + 1}`}
+                  >
+                    <img src={src} alt="" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <button
+              ref={lightboxCloseRef}
+              type="button"
+              className="secondary-button-pill"
+              onClick={() => {
+                setLightboxIndex(null);
+                heroTriggerRef.current?.focus();
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+              Close
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {quoteModalOpen ? (
+        <div
+          className="modal-scrim"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setQuoteModalOpen(false);
+              quoteTriggerRef.current?.focus();
+            }
+          }}
+        >
+          <div
+            className="modal-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quote-modal-title"
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2 id="quote-modal-title" style={{ margin: 0 }}>
+                Message {venue.supplier.name}
+              </h2>
+              <button
+                ref={quoteCloseRef}
+                type="button"
+                className="calendar-nav-btn"
+                onClick={() => {
+                  setQuoteModalOpen(false);
+                  quoteTriggerRef.current?.focus();
+                }}
+                aria-label="Close message dialog"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            {quoteSent ? (
+              <div className="form-status form-status-success" role="status">
+                Message sent to {venue.supplier.name} (demo). They will reply to {quoteEmail}.
+              </div>
+            ) : (
+              <form onSubmit={handleQuoteSubmit} style={{ display: "grid", gap: "12px" }}>
+                <div className="form-field">
+                  <label htmlFor="quote-name">Your name</label>
+                  <input
+                    id="quote-name"
+                    type="text"
+                    required
+                    value={quoteName}
+                    onChange={(e) => setQuoteName(e.target.value)}
+                    placeholder="Marco Reyes"
+                  />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="quote-email">Email</label>
+                  <input
+                    id="quote-email"
+                    type="email"
+                    required
+                    value={quoteEmail}
+                    onChange={(e) => setQuoteEmail(e.target.value)}
+                    placeholder="marco@company.ph"
+                  />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="quote-message">Question or request</label>
+                  <textarea
+                    id="quote-message"
+                    rows={3}
+                    required
+                    value={quoteMessage}
+                    onChange={(e) => setQuoteMessage(e.target.value)}
+                    placeholder={`Ask about ${venue.name} on ${formatEventDate(selectedDate)}`}
+                  />
+                </div>
+                <button type="submit" className="primary-button-full">
+                  Send message
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }

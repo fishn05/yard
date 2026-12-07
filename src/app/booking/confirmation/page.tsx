@@ -9,10 +9,18 @@ async function ConfirmationContent({
 }) {
   const sp = await searchParams;
   const ref = typeof sp.ref === "string" ? sp.ref : "YRD-DEMO-V001";
+  const draftKey = typeof sp.draft === "string" ? sp.draft : null;
   const flow = typeof sp.flow === "string" ? sp.flow : null;
   const booking = FIXTURE_BOOKINGS.find((item) => item.reference === ref) ?? FIXTURE_BOOKINGS[0];
 
-  return <BookingConfirmationView booking={booking} flow={flow} />;
+  return (
+    <BookingConfirmationView
+      booking={booking}
+      requestedRef={ref}
+      draftKey={draftKey}
+      flow={flow}
+    />
+  );
 }
 
 export default function BookingConfirmationQueryPage({
