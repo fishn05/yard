@@ -1,5 +1,5 @@
-import { HowYardWorks } from "@/components/how-yard-works";
+import { redirect } from "next/navigation";
 
 export default function HowItWorksPage() {
-  return <HowYardWorks />;
+  redirect("/faq");
 }
