@@ -303,8 +303,9 @@ textarea:focus-visible {
 
 .footer-inner nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ds-spacing-lg);
+  gap: var(--ds-spacing-sm) var(--ds-spacing-lg);
   color: var(--ds-color-ink);
   font-weight: 500;
 }
@@ -2895,6 +2896,304 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
+   Host Subnav, 3-Step Onboarding Wizard & Host Dashboard
+   ========================================================================== */
+
+.host-subnav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--ds-radius-full);
+  border: 1px solid var(--ds-color-hairline);
+  background: var(--ds-color-surface-soft);
+  align-self: flex-start;
+}
+
+.host-subnav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  min-height: 40px;
+  border-radius: var(--ds-radius-full);
+  font-size: var(--ds-text-body-sm);
+  font-weight: 600;
+  color: var(--ds-color-muted);
+  transition:
+    background-color var(--ds-motion-fast) var(--ds-ease-standard),
+    color var(--ds-motion-fast) var(--ds-ease-standard),
+    box-shadow var(--ds-motion-fast) var(--ds-ease-standard);
+}
+
+.host-subnav-link:hover {
+  color: var(--ds-color-ink);
+}
+
+.host-subnav-link[data-active="true"] {
+  background: var(--ds-color-canvas);
+  color: var(--ds-color-ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
+}
+
+.wizard-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-spacing-sm);
+  max-width: 720px;
+}
+
+.wizard-step {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-spacing-sm);
+  padding: 12px 14px;
+  border-radius: var(--ds-radius-md);
+  border: 1px solid var(--ds-color-hairline-soft);
+  background: var(--ds-color-surface-soft);
+  color: var(--ds-color-muted);
+  font-size: var(--ds-text-body-sm);
+  font-weight: 500;
+  transition:
+    border-color var(--ds-motion-fast) var(--ds-ease-standard),
+    background-color var(--ds-motion-fast) var(--ds-ease-standard),
+    color var(--ds-motion-fast) var(--ds-ease-standard);
+}
+
+.wizard-step[data-state="active"] {
+  background: var(--ds-color-canvas);
+  border-color: var(--ds-color-ink);
+  color: var(--ds-color-ink);
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.05);
+}
+
+.wizard-step[data-state="done"] {
+  background: var(--ds-color-garden-soft);
+  border-color: var(--ds-color-primary-disabled);
+  color: var(--ds-color-primary);
+  font-weight: 600;
+}
+
+.wizard-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-spacing-sm);
+  padding-top: var(--ds-spacing-base);
+  border-top: 1px solid var(--ds-color-hairline-soft);
+  margin-top: var(--ds-spacing-xs);
+}
+
+.photo-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-spacing-sm);
+}
+
+.photo-preset-card {
+  position: relative;
+  border: 2px solid var(--ds-color-hairline);
+  border-radius: var(--ds-radius-md);
+  overflow: hidden;
+  padding: 0;
+  background: var(--ds-color-surface-soft);
+  cursor: pointer;
+  aspect-ratio: 4 / 3;
+  transition:
+    border-color var(--ds-motion-fast) var(--ds-ease-standard),
+    transform var(--ds-motion-fast) var(--ds-ease-standard),
+    box-shadow var(--ds-motion-fast) var(--ds-ease-standard);
+}
+
+.photo-preset-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-preset-card:hover {
+  border-color: var(--ds-color-border-strong);
+}
+
+.photo-preset-card[data-selected="true"] {
+  border-color: var(--ds-color-primary);
+  box-shadow: 0 0 0 2px var(--ds-color-primary-disabled);
+}
+
+.amenity-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-spacing-xs);
+}
+
+.amenity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  min-height: 36px;
+  border-radius: var(--ds-radius-full);
+  border: 1px solid var(--ds-color-hairline);
+  background: var(--ds-color-canvas);
+  color: var(--ds-color-ink);
+  font-size: var(--ds-text-caption-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--ds-motion-fast) var(--ds-ease-standard),
+    border-color var(--ds-motion-fast) var(--ds-ease-standard),
+    color var(--ds-motion-fast) var(--ds-ease-standard),
+    transform var(--ds-motion-fast) var(--ds-ease-standard);
+}
+
+.amenity-chip:hover {
+  background: var(--ds-color-surface-soft);
+  border-color: var(--ds-color-border-strong);
+}
+
+.amenity-chip:active {
+  transform: scale(0.96);
+}
+
+.amenity-chip[data-selected="true"] {
+  background: var(--ds-color-ink);
+  color: var(--ds-color-canvas);
+  border-color: var(--ds-color-ink);
+}
+
+.host-preview-card {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: var(--ds-spacing-base);
+  align-items: center;
+  background: var(--ds-color-garden-soft);
+  border: 1px solid var(--ds-color-hairline-soft);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-spacing-base);
+}
+
+.host-preview-card img {
+  width: 140px;
+  height: 100px;
+  border-radius: var(--ds-radius-sm);
+  object-fit: cover;
+  display: block;
+}
+
+.host-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-spacing-base);
+}
+
+.host-stat-card {
+  background: var(--ds-color-canvas);
+  border: 1px solid var(--ds-color-hairline);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-spacing-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.host-stat-card strong {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--ds-color-ink);
+}
+
+.host-stat-card span {
+  font-size: var(--ds-text-body-sm);
+  color: var(--ds-color-muted);
+}
+
+.host-listing-row {
+  border: 1px solid var(--ds-color-hairline);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-spacing-base);
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: var(--ds-spacing-base);
+  align-items: center;
+  background: var(--ds-color-canvas);
+  transition: box-shadow var(--ds-motion-fast) var(--ds-ease-standard);
+}
+
+.host-listing-row:hover {
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.04);
+}
+
+.host-listing-media {
+  width: 112px;
+  height: 84px;
+  border-radius: var(--ds-radius-sm);
+  overflow: hidden;
+  background: var(--ds-color-surface-soft);
+}
+
+.host-listing-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.host-listing-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.host-listing-meta h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.host-listing-meta p {
+  margin: 0;
+  font-size: var(--ds-text-body-sm);
+  color: var(--ds-color-muted);
+}
+
+.host-listing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ds-spacing-sm);
+}
+
+.host-badge-paused {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-color-surface-strong);
+  color: var(--ds-color-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.host-calendar-panel {
+  background: var(--ds-color-canvas);
+  border: 1px solid var(--ds-color-hairline);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-spacing-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-spacing-base);
+}
+
+/* ==========================================================================
    Custom Select & Custom Date Picker Popovers
    ========================================================================== */
 
@@ -3384,6 +3683,11 @@ textarea:focus-visible {
   .skeleton-grid,
   .how-entry-grid,
   .host-steps-grid,
+  .wizard-progress,
+  .photo-preset-grid,
+  .host-stats-grid,
+  .host-preview-card,
+  .host-listing-row,
   .reviews-grid,
   .gallery-grid,
   .amenities-list,
@@ -3391,6 +3695,16 @@ textarea:focus-visible {
   .booking-field-grid,
   .confirmation-details-grid {
     grid-template-columns: 1fr;
+  }
+
+  .host-preview-card img,
+  .host-listing-media {
+    width: 100%;
+    height: 160px;
+  }
+
+  .host-listing-actions {
+    justify-content: flex-start;
   }
 
   .gallery-grid-main {

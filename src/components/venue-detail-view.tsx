@@ -791,7 +791,7 @@ export function VenueDetailView({
             </div>
             {quoteSent ? (
               <div className="form-status form-status-success" role="status">
-                Message sent to {venue.supplier.name} (demo). They will reply to {quoteEmail}.
+                Message sent to {venue.supplier.name}. They will reply to {quoteEmail}.
               </div>
             ) : (
               <form onSubmit={handleQuoteSubmit} style={{ display: "grid", gap: "12px" }}>

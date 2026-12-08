@@ -21,8 +21,15 @@ CREATE TABLE IF NOT EXISTS venues (
   price_per_day_centavos INTEGER NOT NULL CHECK (price_per_day_centavos > 0),
   amenities TEXT[] NOT NULL DEFAULT '{}',
   image_url TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'gardens',
+  is_paused BOOLEAN NOT NULL DEFAULT FALSE,
+  blocked_dates TEXT[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'gardens';
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS is_paused BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE venues ADD COLUMN IF NOT EXISTS blocked_dates TEXT[] NOT NULL DEFAULT '{}';
 
 CREATE TABLE IF NOT EXISTS equipment_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -38,8 +45,11 @@ CREATE TABLE IF NOT EXISTS equipment_items (
   quantity_total INTEGER NOT NULL CHECK (quantity_total > 0),
   price_per_unit_centavos INTEGER NOT NULL CHECK (price_per_unit_centavos > 0),
   image_url TEXT NOT NULL,
+  is_paused BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE equipment_items ADD COLUMN IF NOT EXISTS is_paused BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS bookings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -59,6 +59,8 @@ export interface VenueDetail extends VenueSummary {
   reviews: Array<ReviewItem>;
   houseRules: Array<string>;
   cancellationPolicy: string;
+  isPaused?: boolean;
+  blockedDates?: Array<string>;
 }
 
 export interface EquipmentSummary {
@@ -88,6 +90,7 @@ export interface EquipmentDetail extends EquipmentSummary {
   houseRules: Array<string>;
   cancellationPolicy: string;
   deliveryFeeByCity?: Partial<Record<MetroCebuCity, number>>;
+  isPaused?: boolean;
 }
 
 export type ListingType = "venue" | "equipment";

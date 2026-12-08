@@ -664,7 +664,7 @@ export function EquipmentDetailView({
             </div>
             {quoteSent ? (
               <div className="form-status form-status-success" role="status">
-                Quote request sent to {equipment.supplier.name} (demo). They will reply to{" "}
+                Quote request sent to {equipment.supplier.name}. They will reply to{" "}
                 {quoteEmail}.
               </div>
             ) : (

@@ -781,8 +781,8 @@ export function VenueSearchView({
         )}
       </aside>
 
-      <div className="demo-chips-row" role="group" aria-label="Quick demo dates">
-        <span className="demo-chips-label">Try a demo date:</span>
+      <div className="demo-chips-row" role="group" aria-label="Quick event dates">
+        <span className="demo-chips-label">Popular dates:</span>
         {DEMO_DATES.map((demo) => (
           <button
             key={demo.date}
