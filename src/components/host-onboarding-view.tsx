@@ -50,15 +50,15 @@ const VENUE_AMENITY_OPTIONS = [
 const CANCELLATION_OPTIONS = [
   {
     value: "Free cancellation up to 7 days before the event date.",
-    label: "Flexible — Free up to 7 days before",
+    label: "Flexible (free up to 7 days before)",
   },
   {
     value: "Free cancellation up to 14 days before the event date; 50% refund within 7 days.",
-    label: "Moderate — Free up to 14 days before",
+    label: "Moderate (free up to 14 days before)",
   },
   {
     value: "Reschedule free up to 10 days before; non-refundable within 7 days.",
-    label: "Strict — Reschedule up to 10 days before",
+    label: "Strict (reschedule up to 10 days before)",
   },
 ] as const;
 

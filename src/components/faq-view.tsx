@@ -51,7 +51,7 @@ const FAQ_ITEMS = [
     id: "modify-cancel",
     question: "Can I modify or cancel a confirmed booking?",
     answer:
-      "Yes. Open My bookings or your booking confirmation page to reschedule dates, update guest counts or quantities, or cancel a confirmed booking in line with the listing's cancellation policy.",
+      "Yes. Open My bookings or your confirmation page to reschedule dates, update guest counts or quantities, or cancel a confirmed booking under the listing's cancellation policy.",
   },
   {
     id: "pricing-cart",
@@ -74,7 +74,7 @@ export function FaqView() {
 
       <header className="page-heading">
         <h1>How Yard works &amp; FAQ</h1>
-        <p>Find a space, rent equipment, or plan both — with separate bookings.</p>
+        <p>Find a space, rent equipment, or plan both, with separate bookings.</p>
       </header>
 
       <section className="how-entry-grid" aria-label="Entry paths">

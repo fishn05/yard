@@ -41,7 +41,7 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
         author: "Marco R.",
         date: "Nov 2026",
         rating: 5,
-        comment: "Lush lawn, smooth load-in for our sound and tent suppliers, and attentive caretakers.",
+        comment: "Good lawn space, easy load-in for our sound and tent crew, and helpful caretakers.",
       },
       {
         id: "rev-pg-2",
@@ -72,7 +72,7 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
     reviewCount: 19,
     verifiedSupplier: true,
     description:
-      "A bright, air-conditioned studio loft with floor-to-ceiling windows for workshops, brand launches, and intimate receptions.",
+      "A bright, air-conditioned studio loft with tall windows for workshops, product launches, and small receptions.",
     address: "42 A.S. Fortuna Street, Mandaue",
     amenities: [
       "Air-conditioned hall",
@@ -92,7 +92,7 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
         author: "Bea S.",
         date: "Nov 2026",
         rating: 5,
-        comment: "Natural light is unbeatable for daytime product launches and team offsites.",
+        comment: "Great natural light for daytime product launches and team offsites.",
       },
       {
         id: "rev-dl-2",
@@ -123,7 +123,7 @@ export const FIXTURE_VENUES: ReadonlyArray<VenueDetail> = [
     reviewCount: 34,
     verifiedSupplier: true,
     description:
-      "A covered coastal pavilion built for conferences, milestone dinners, and large company town halls with unobstructed sightlines.",
+      "A covered coastal pavilion for conferences, milestone dinners, and large company town halls, with clear sightlines across the floor.",
     address: "9 Punta Engaño Road, Lapu-Lapu",
     amenities: [
       "Covered open pavilion",
@@ -349,7 +349,7 @@ export const FIXTURE_EQUIPMENT: ReadonlyArray<EquipmentDetail> = [
         author: "Camille P.",
         date: "Oct 2026",
         rating: 4.7,
-        comment: "Transformed the pavilion ceiling in 20 minutes.",
+        comment: "Easy to set up and lit up the pavilion ceiling in about 20 minutes.",
       },
     ],
     description:
