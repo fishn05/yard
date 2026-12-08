@@ -456,7 +456,10 @@ export function BookingConfirmationView({
             </div>
           </div>
 
-          <p className="booking-demo-note">No payment was collected for this demo booking.</p>
+          <p className="booking-demo-note">
+            Reservation confirmed · Settle directly with the supplier or manage your booking
+            anytime.
+          </p>
 
           <div className="confirmation-next-actions">
             <button

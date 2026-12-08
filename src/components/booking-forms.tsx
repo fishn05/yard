@@ -535,7 +535,9 @@ export function VenueBookingForm({
         )}
       </button>
 
-      <p className="booking-demo-note">Demo booking · No payment is collected.</p>
+      <p className="booking-demo-note">
+        No upfront payment required · Free cancellation up to 7 days before.
+      </p>
     </form>
   );
 }
@@ -999,7 +1001,9 @@ export function EquipmentBookingForm({
         </button>
       </div>
 
-      <p className="booking-demo-note">Demo booking · No payment is collected.</p>
+      <p className="booking-demo-note">
+        No upfront payment required · Free cancellation up to 7 days before.
+      </p>
     </form>
   );
 }

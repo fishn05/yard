@@ -597,7 +597,7 @@ export function BookingsListView({
                   type="text"
                   value={findRef}
                   onChange={(e) => setFindRef(e.target.value)}
-                  placeholder="e.g. YRD-DEMO-V001"
+                  placeholder="e.g. YRD-2026-1042"
                   required
                 />
               </label>

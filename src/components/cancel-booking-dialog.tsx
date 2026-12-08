@@ -633,7 +633,7 @@ export function CancelBookingDialog({
             : "The reserved equipment units will be released back to stock."}
         </p>
 
-        <p className="booking-demo-note">No payment was collected for this demo booking.</p>
+        <p className="booking-demo-note">No cancellation fee applies.</p>
 
         {activeState.kind === "error" ? (
           <div className="form-status form-status-error" role="alert">
