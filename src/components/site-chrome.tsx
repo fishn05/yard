@@ -482,7 +482,7 @@ function HeaderNavigation() {
     { href: "/venues", label: "Venues" },
     { href: "/equipment", label: "Equipment" },
     { href: "/faq", label: "FAQ" },
-    { href: "/host", label: "List your space" },
+    { href: "/host/dashboard", label: "Hosting" },
   ];
 
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -574,6 +574,7 @@ function FooterNavigation() {
     { href: "/equipment", label: "Equipment" },
     { href: "/faq", label: "FAQ" },
     { href: "/host", label: "List your space" },
+    { href: "/host/dashboard", label: "Host dashboard" },
     { href: "/bookings", label: "My bookings" },
   ];
 
