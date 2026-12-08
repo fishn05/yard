@@ -20,6 +20,8 @@ interface VenueLockRow {
   id: string;
   capacity: number;
   price_per_day_centavos: number;
+  is_paused: boolean;
+  blocked_dates: Array<string>;
 }
 
 interface EquipmentLockRow {
@@ -28,6 +30,7 @@ interface EquipmentLockRow {
   quantity_total: number;
   price_per_unit_centavos: number;
   service_cities: Array<string>;
+  is_paused: boolean;
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -81,7 +84,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (input.listingType === "venue") {
         const venueResult = await client.query<VenueLockRow>(
           `
-          SELECT id, capacity, price_per_day_centavos
+          SELECT id, capacity, price_per_day_centavos, is_paused, blocked_dates
           FROM venues
           WHERE id = $1
           FOR UPDATE
@@ -92,6 +95,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         const venue = venueResult.rows[0];
         if (!venue) {
           throw new ApiError(404, "Listing not found.");
+        }
+
+        if (venue.is_paused) {
+          throw new ApiError(
+            409,
+            "This venue is currently paused by the host.",
+          );
+        }
+
+        if (venue.blocked_dates.includes(input.eventDate)) {
+          throw new ApiError(
+            409,
+            "This venue is blocked by the host on the selected date.",
+          );
         }
 
         if (input.guestCount > venue.capacity) {
@@ -172,7 +189,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             min_order_quantity,
             quantity_total,
             price_per_unit_centavos,
-            service_cities
+            service_cities,
+            is_paused
           FROM equipment_items
           WHERE id = $1
           FOR UPDATE
@@ -183,6 +201,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         const equipment = equipmentResult.rows[0];
         if (!equipment) {
           throw new ApiError(404, "Listing not found.");
+        }
+
+        if (equipment.is_paused) {
+          throw new ApiError(
+            409,
+            "This equipment listing is currently paused by the host.",
+          );
         }
 
         if (input.quantity < equipment.min_order_quantity) {

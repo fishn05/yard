@@ -69,6 +69,10 @@ export const citySchema = z.enum(METRO_CEBU_CITIES, {
   error: "Unsupported city filter.",
 });
 
+export const venueCategorySchema = z.enum(["gardens", "lofts", "pavilions"], {
+  error: "Unsupported venue category.",
+});
+
 export const equipmentCategorySchema = z.enum(EQUIPMENT_CATEGORIES, {
   error: "Unsupported equipment category.",
 });
@@ -206,12 +210,107 @@ export const modifyBookingSchema = z.object({
   notes: nullablePatchString,
 });
 
+const baseHostListingFields = {
+  name: z.string().trim().min(2, "Title must be at least 2 characters.").max(140),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Description must be at least 10 characters.")
+    .max(2000),
+  city: citySchema,
+  imageUrl: z.string().trim().min(1, "Cover image is required.").max(500),
+  supplierName: z.string().trim().min(1, "Supplier name is required.").max(160),
+  supplierEmail: z
+    .string()
+    .trim()
+    .email("Valid supplier email is required.")
+    .max(254),
+};
+
+const createHostVenueSchema = z.object({
+  ...baseHostListingFields,
+  listingType: z.literal("venue"),
+  category: venueCategorySchema.default("gardens"),
+  address: z.string().trim().min(3, "Street address is required.").max(250),
+  capacity: z
+    .number()
+    .int("Capacity must be an integer.")
+    .min(1, "Capacity must be at least 1.")
+    .max(10_000),
+  pricePerDayCentavos: z
+    .number()
+    .int("Daily rate must be an integer in centavos.")
+    .min(100, "Daily rate must be at least ₱1.00."),
+  amenities: z
+    .array(z.string().trim().min(1).max(80))
+    .max(24)
+    .optional()
+    .default([]),
+});
+
+const createHostEquipmentSchema = z.object({
+  ...baseHostListingFields,
+  listingType: z.literal("equipment"),
+  category: equipmentCategorySchema,
+  serviceCities: z
+    .array(citySchema)
+    .min(1, "Select at least one delivery city."),
+  unitLabel: z.string().trim().min(1, "Unit label is required.").max(40),
+  minOrderQuantity: z
+    .number()
+    .int("Minimum order must be an integer.")
+    .min(1, "Minimum order must be at least 1."),
+  quantityTotal: z
+    .number()
+    .int("Stock quantity must be an integer.")
+    .min(1, "Stock quantity must be at least 1."),
+  pricePerUnitCentavos: z
+    .number()
+    .int("Unit rate must be an integer in centavos.")
+    .min(100, "Unit rate must be at least ₱1.00."),
+});
+
+export const createHostListingSchema = z
+  .discriminatedUnion("listingType", [
+    createHostVenueSchema,
+    createHostEquipmentSchema,
+  ])
+  .refine(
+    (data) =>
+      data.listingType !== "equipment" ||
+      data.minOrderQuantity <= data.quantityTotal,
+    {
+      message: "Minimum order quantity cannot exceed total stock.",
+      path: ["minOrderQuantity"],
+    },
+  );
+
+export const updateHostListingSchema = z.object({
+  listingType: z.enum(["venue", "equipment"]).optional(),
+  isPaused: z.boolean().optional(),
+  pricePerDayCentavos: z
+    .number()
+    .int("Daily rate must be an integer in centavos.")
+    .min(100)
+    .optional(),
+  pricePerUnitCentavos: z
+    .number()
+    .int("Unit rate must be an integer in centavos.")
+    .min(100)
+    .optional(),
+  capacity: z.number().int().min(1).max(10_000).optional(),
+  quantityTotal: z.number().int().min(1).optional(),
+  toggleBlockedDate: dateStringSchema.optional(),
+});
+
 export type VenuesQuery = z.infer<typeof venuesQuerySchema>;
 export type EquipmentQuery = z.infer<typeof equipmentQuerySchema>;
 export type EquipmentDetailQuery = z.infer<typeof equipmentDetailQuerySchema>;
 export type BookingsQuery = z.infer<typeof bookingsQuerySchema>;
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export type ModifyBookingInput = z.infer<typeof modifyBookingSchema>;
+export type CreateHostListingInput = z.infer<typeof createHostListingSchema>;
+export type UpdateHostListingInput = z.infer<typeof updateHostListingSchema>;
 
 /**
  * Converts URLSearchParams into a plain string record for Zod validation.
