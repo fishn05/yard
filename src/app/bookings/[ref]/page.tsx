@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { BookingConfirmationView } from "@/components/booking-confirmation-view";
-import { FIXTURE_BOOKINGS } from "@/lib/fixtures";
+import { getBookingByReference, listBookings } from "@/lib/catalog-repo";
 
-export function generateStaticParams() {
-  return FIXTURE_BOOKINGS.map((booking) => ({ ref: booking.reference }));
+export async function generateStaticParams() {
+  const bookings = await listBookings();
+  return bookings.map((booking) => ({ ref: booking.reference }));
 }
 
 async function BookingDetailContent({
@@ -15,7 +16,7 @@ async function BookingDetailContent({
 }) {
   const { ref } = await params;
   const sp = await searchParams;
-  const baseBooking = FIXTURE_BOOKINGS.find((item) => item.reference === ref);
+  const baseBooking = await getBookingByReference(ref);
 
   const flow = typeof sp.flow === "string" ? sp.flow : null;
 
