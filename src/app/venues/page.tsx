@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { VenueSearchView } from "@/components/venue-search-view";
-import { FIXTURE_VENUES } from "@/lib/fixtures";
+import { listVenues } from "@/lib/catalog-repo";
 import type { AsyncViewState, VenueSummary } from "@/lib/types";
 
 function parsePreviewState(
@@ -33,10 +33,11 @@ async function VenuesContent({
   const category = typeof params.category === "string" ? params.category : null;
   const flow = typeof params.flow === "string" ? params.flow : null;
   const previewState = parsePreviewState(params.state);
+  const venues = await listVenues();
 
   return (
     <VenueSearchView
-      venues={FIXTURE_VENUES}
+      venues={venues}
       initialCity={city}
       initialDate={date}
       initialGuests={guests}

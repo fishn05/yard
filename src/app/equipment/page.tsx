@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { EquipmentSearchView } from "@/components/equipment-search-view";
-import { FIXTURE_EQUIPMENT } from "@/lib/fixtures";
+import { listEquipment } from "@/lib/catalog-repo";
 import type { AsyncViewState, EquipmentDetail } from "@/lib/types";
 
 function parsePreviewState(
@@ -34,10 +34,11 @@ async function EquipmentContent({
   const flow = typeof params.flow === "string" ? params.flow : null;
   const venueName = typeof params.venueName === "string" ? params.venueName : null;
   const previewState = parsePreviewState(params.state);
+  const equipment = await listEquipment();
 
   return (
     <EquipmentSearchView
-      equipment={FIXTURE_EQUIPMENT}
+      equipment={equipment}
       initialCity={city}
       initialDate={date}
       initialCategory={category}

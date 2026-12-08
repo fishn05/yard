@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EquipmentDetailView } from "@/components/equipment-detail-view";
-import { FIXTURE_EQUIPMENT } from "@/lib/fixtures";
+import { getEquipmentBySlug, listEquipment } from "@/lib/catalog-repo";
 import type { BookingFormStatus } from "@/lib/types";
 
-export function generateStaticParams() {
-  return FIXTURE_EQUIPMENT.map((item) => ({ slug: item.slug }));
+export async function generateStaticParams() {
+  const equipment = await listEquipment();
+  return equipment.map((item) => ({ slug: item.slug }));
 }
 
 function parseFormStatus(
@@ -35,7 +36,7 @@ async function EquipmentDetailContent({
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const item = FIXTURE_EQUIPMENT.find((entry) => entry.slug === slug);
+  const item = await getEquipmentBySlug(slug);
 
   if (!item) {
     notFound();

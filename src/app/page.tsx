@@ -1,6 +1,26 @@
+import { Suspense } from "react";
 import { HomeDiscovery } from "@/components/home-discovery";
-import { FIXTURE_EQUIPMENT, FIXTURE_VENUES } from "@/lib/fixtures";
+import { listEquipment, listVenues } from "@/lib/catalog-repo";
+
+async function HomeContent() {
+  const [venues, equipment] = await Promise.all([
+    listVenues(),
+    listEquipment(),
+  ]);
+
+  return <HomeDiscovery venues={venues} equipment={equipment} />;
+}
 
 export default function Home() {
-  return <HomeDiscovery venues={FIXTURE_VENUES} equipment={FIXTURE_EQUIPMENT} />;
+  return (
+    <Suspense
+      fallback={
+        <main id="main-content" className="page-shell container" aria-busy="true">
+          <p role="status">Loading Yard…</p>
+        </main>
+      }
+    >
+      <HomeContent />
+    </Suspense>
+  );
 }
