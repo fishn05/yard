@@ -24,7 +24,8 @@ INSERT INTO venues (
   capacity,
   price_per_day_centavos,
   amenities,
-  image_url
+  image_url,
+  category
 )
 VALUES
   (
@@ -38,7 +39,8 @@ VALUES
     120,
     1800000,
     ARRAY['Outdoor event area', 'Parking available', 'Restrooms', 'Flexible seating layout'],
-    '/images/172b2.png'
+    '/images/172b2.png',
+    'gardens'
   ),
   (
     '11111111-1111-4111-8111-111111111102',
@@ -51,7 +53,8 @@ VALUES
     60,
     1200000,
     ARRAY['Air-conditioned hall', 'High-speed Wi-Fi', 'Prep pantry', 'Loading elevator'],
-    '/images/dccaa.png'
+    '/images/dccaa.png',
+    'lofts'
   ),
   (
     '11111111-1111-4111-8111-111111111103',
@@ -64,7 +67,8 @@ VALUES
     180,
     2400000,
     ARRAY['Covered open pavilion', 'Dedicated power hookup', 'On-site parking', 'Accessible restrooms'],
-    '/images/13a58.png'
+    '/images/13a58.png',
+    'pavilions'
   )
 ON CONFLICT (id) DO UPDATE SET
   supplier_id = EXCLUDED.supplier_id,
@@ -76,7 +80,8 @@ ON CONFLICT (id) DO UPDATE SET
   capacity = EXCLUDED.capacity,
   price_per_day_centavos = EXCLUDED.price_per_day_centavos,
   amenities = EXCLUDED.amenities,
-  image_url = EXCLUDED.image_url;
+  image_url = EXCLUDED.image_url,
+  category = EXCLUDED.category;
 
 INSERT INTO equipment_items (
   id,
