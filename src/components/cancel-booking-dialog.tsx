@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import {
+  saveDemoBooking,
+  updateDemoBooking,
+  updateDemoBookingStatus,
+} from "@/lib/booking-draft";
+import {
   calculateCommissionCentavos,
   calculateRentalDays,
   formatEventDate,
@@ -10,6 +15,160 @@ import {
   pluralizeUnit,
 } from "@/lib/format";
 import type { BookingSummary, CancelDialogState } from "@/lib/types";
+
+const CANCELLED_REFS_KEY = "yard:cancelled-refs";
+
+export function loadCancelledRefs(): Set<string> {
+  if (typeof window === "undefined" || window.sessionStorage === undefined) {
+    return new Set();
+  }
+  try {
+    const raw = window.sessionStorage.getItem(CANCELLED_REFS_KEY);
+    if (!raw) {
+      return new Set();
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return new Set();
+    }
+    return new Set(parsed.filter((item): item is string => typeof item === "string"));
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveCancelledRef(reference: string): void {
+  if (typeof window === "undefined" || window.sessionStorage === undefined) {
+    return;
+  }
+  try {
+    const existing = loadCancelledRefs();
+    existing.add(reference);
+    window.sessionStorage.setItem(CANCELLED_REFS_KEY, JSON.stringify(Array.from(existing)));
+  } catch {
+    // Ignore storage errors in demo mode
+  }
+}
+
+async function readApiError(response: Response, fallback: string): Promise<string> {
+  try {
+    const data: unknown = await response.json();
+    if (
+      data !== null &&
+      typeof data === "object" &&
+      "error" in data &&
+      typeof data.error === "string" &&
+      data.error.trim().length > 0
+    ) {
+      return data.error;
+    }
+  } catch {
+    // Ignore JSON parse errors on error responses
+  }
+  return fallback;
+}
+
+function isBookingSummary(value: unknown): value is BookingSummary {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    "reference" in value &&
+    typeof value.reference === "string" &&
+    "listingName" in value &&
+    typeof value.listingName === "string" &&
+    "status" in value &&
+    (value.status === "confirmed" || value.status === "cancelled")
+  );
+}
+
+function extractApiBooking(data: unknown): BookingSummary | null {
+  if (
+    data !== null &&
+    typeof data === "object" &&
+    "booking" in data &&
+    isBookingSummary(data.booking)
+  ) {
+    return data.booking;
+  }
+  return null;
+}
+
+export async function cancelBookingViaApi(reference: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/bookings/${encodeURIComponent(reference)}/cancel`, {
+      method: "PATCH",
+    });
+  } catch {
+    // Network error: fall back cleanly to local demo cancellation
+    updateDemoBookingStatus(reference, "cancelled");
+    saveCancelledRef(reference);
+    return;
+  }
+
+  if (response.ok || response.status === 503) {
+    updateDemoBookingStatus(reference, "cancelled");
+    saveCancelledRef(reference);
+    return;
+  }
+
+  const message = await readApiError(response, "Unable to cancel booking right now.");
+  throw new Error(message);
+}
+
+export async function modifyBookingViaApi(
+  target: BookingSummary,
+  patch: Partial<BookingSummary>,
+): Promise<BookingSummary> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/bookings/${encodeURIComponent(target.reference)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        eventDate: patch.eventDate,
+        guestCount: patch.guestCount,
+        quantity: patch.quantity,
+        notes: patch.notes,
+      }),
+    });
+  } catch {
+    // Network error: fall back cleanly to local demo update
+    const fallbackBooking = { ...target, ...patch };
+    return updateDemoBooking(target.reference, patch) ?? saveDemoBooking(fallbackBooking)
+      ? fallbackBooking
+      : fallbackBooking;
+  }
+
+  if (response.ok) {
+    try {
+      const data: unknown = await response.json();
+      const serverBooking = extractApiBooking(data);
+      if (serverBooking) {
+        updateDemoBooking(target.reference, serverBooking);
+        return serverBooking;
+      }
+    } catch {
+      // Fall through to patch merge if response body is empty
+    }
+    const merged = { ...target, ...patch };
+    updateDemoBooking(target.reference, patch);
+    return merged;
+  }
+
+  if (response.status === 503) {
+    const updated = updateDemoBooking(target.reference, patch);
+    if (updated) {
+      return updated;
+    }
+    const merged = { ...target, ...patch };
+    saveDemoBooking(merged);
+    return merged;
+  }
+
+  const message = await readApiError(response, "Unable to update booking right now.");
+  throw new Error(message);
+}
 
 export interface CancelBookingDialogProps {
   state: CancelDialogState;
@@ -37,7 +196,7 @@ function getTodayIso(): string {
 
 export interface ModifyBookingDialogProps {
   booking: BookingSummary | null;
-  onSave: (reference: string, patch: Partial<BookingSummary>) => void;
+  onSave: (reference: string, patch: Partial<BookingSummary>) => Promise<void> | void;
   onDismiss: () => void;
 }
 
@@ -60,6 +219,7 @@ export function ModifyBookingDialog({
   const [guestCount, setGuestCount] = useState(1);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const currentRef = booking?.reference ?? null;
@@ -71,6 +231,7 @@ export function ModifyBookingDialog({
       setGuestCount(booking.guestCount ?? 1);
       setQuantity(booking.quantity);
       setNotes(booking.notes ?? "");
+      setIsSaving(false);
       setErrorMessage(null);
     }
   }
@@ -130,8 +291,11 @@ export function ModifyBookingDialog({
   const nextCommission = calculateCommissionCentavos(nextSubtotal);
   const nextTotal = nextSubtotal + nextCommission;
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSaving) {
+      return;
+    }
     if (!eventDate) {
       setErrorMessage("Please select a start date.");
       return;
@@ -157,7 +321,22 @@ export function ModifyBookingDialog({
       totalCentavos: nextTotal,
     };
 
-    onSave(booking.reference, patch);
+    setIsSaving(true);
+    setErrorMessage(null);
+    try {
+      await onSave(booking.reference, patch);
+    } catch (error) {
+      const msg =
+        error !== null &&
+        typeof error === "object" &&
+        "message" in error &&
+        typeof error.message === "string"
+          ? error.message
+          : "Unable to update booking right now.";
+      setErrorMessage(msg);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -165,7 +344,7 @@ export function ModifyBookingDialog({
       className="modal-scrim"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
+        if (event.target === event.currentTarget && !isSaving) {
           onDismiss();
         }
       }}
@@ -177,7 +356,7 @@ export function ModifyBookingDialog({
         aria-modal="true"
         aria-labelledby="modify-dialog-title"
         onKeyDown={(event) => {
-          if (event.key === "Escape") {
+          if (event.key === "Escape" && !isSaving) {
             event.preventDefault();
             onDismiss();
           }
@@ -188,7 +367,13 @@ export function ModifyBookingDialog({
           <strong>{booking.listingName}</strong> · {booking.reference}
         </p>
 
-        <form onSubmit={handleSubmit} className="booking-form" style={{ marginTop: "8px" }}>
+        <form
+          onSubmit={(event) => {
+            void handleSubmit(event);
+          }}
+          className="booking-form"
+          style={{ marginTop: "8px" }}
+        >
           <div className="booking-field-grid">
             <div className="booking-field">
               <label htmlFor="modify-start-date">Start date</label>
@@ -271,11 +456,16 @@ export function ModifyBookingDialog({
           ) : null}
 
           <div className="modal-actions">
-            <button type="button" className="secondary-button-pill" onClick={onDismiss}>
+            <button
+              type="button"
+              className="secondary-button-pill"
+              disabled={isSaving}
+              onClick={onDismiss}
+            >
               Cancel
             </button>
-            <button type="submit" className="primary-button-pill">
-              Save changes
+            <button type="submit" className="primary-button-pill" disabled={isSaving}>
+              {isSaving ? "Saving…" : "Save changes"}
             </button>
           </div>
         </form>

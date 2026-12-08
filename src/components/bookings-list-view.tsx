@@ -4,13 +4,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { CancelBookingDialog, ModifyBookingDialog } from "@/components/cancel-booking-dialog";
+import {
+  cancelBookingViaApi,
+  CancelBookingDialog,
+  loadCancelledRefs,
+  ModifyBookingDialog,
+  modifyBookingViaApi,
+  saveCancelledRef,
+} from "@/components/cancel-booking-dialog";
 import { CustomSelect } from "@/components/ui/custom-select";
 import {
   loadDemoBookings,
-  saveDemoBooking,
   STORAGE_SYNC_EVENT,
-  updateDemoBooking,
   updateDemoBookingStatus,
 } from "@/lib/booking-draft";
 import {
@@ -39,8 +44,6 @@ const TABS: ReadonlyArray<{ id: BookingTab; label: string }> = [
   { id: "cancelled", label: "Cancelled" },
 ];
 
-const CANCELLED_REFS_KEY = "yard:cancelled-refs";
-
 let storageRevision = 1;
 
 function subscribeToStorage(callback: () => void): () => void {
@@ -61,38 +64,6 @@ function subscribeToStorage(callback: () => void): () => void {
 
 function getStorageRevision(): number {
   return storageRevision;
-}
-
-function loadCancelledRefs(): Set<string> {
-  if (typeof window === "undefined" || window.sessionStorage === undefined) {
-    return new Set();
-  }
-  try {
-    const raw = window.sessionStorage.getItem(CANCELLED_REFS_KEY);
-    if (!raw) {
-      return new Set();
-    }
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return new Set();
-    }
-    return new Set(parsed.filter((item): item is string => typeof item === "string"));
-  } catch {
-    return new Set();
-  }
-}
-
-function saveCancelledRef(reference: string): void {
-  if (typeof window === "undefined" || window.sessionStorage === undefined) {
-    return;
-  }
-  try {
-    const existing = loadCancelledRefs();
-    existing.add(reference);
-    window.sessionStorage.setItem(CANCELLED_REFS_KEY, JSON.stringify(Array.from(existing)));
-  } catch {
-    // Ignore storage errors in demo mode
-  }
 }
 
 export function BookingsListView({
@@ -246,9 +217,13 @@ export function BookingsListView({
     }
     setLocalDialogState({ kind: "pending", booking: target });
     try {
-      await onCancelBooking?.(reference);
-      updateDemoBookingStatus(reference, "cancelled");
-      saveCancelledRef(reference);
+      if (onCancelBooking) {
+        await onCancelBooking(reference);
+        updateDemoBookingStatus(reference, "cancelled");
+        saveCancelledRef(reference);
+      } else {
+        await cancelBookingViaApi(reference);
+      }
       setCancelledRefsInSession((prev) => (prev.includes(reference) ? prev : [...prev, reference]));
       setLocalDialogState({ kind: "closed" });
       setBannerMessage(
@@ -256,10 +231,17 @@ export function BookingsListView({
       );
       triggerRef.current?.focus();
     } catch (error) {
+      const msg =
+        error !== null &&
+        typeof error === "object" &&
+        "message" in error &&
+        typeof error.message === "string"
+          ? error.message
+          : "Unable to cancel booking right now.";
       setLocalDialogState({
         kind: "error",
         booking: target,
-        message: error instanceof Error ? error.message : "Unable to cancel booking right now.",
+        message: msg,
       });
     }
   };
@@ -271,16 +253,13 @@ export function BookingsListView({
     });
   };
 
-  const handleSaveModify = (reference: string, patch: Partial<BookingSummary>) => {
+  const handleSaveModify = async (reference: string, patch: Partial<BookingSummary>) => {
     const target = bookings.find((b) => b.reference === reference);
     if (!target) {
       setModifyTarget(null);
       return;
     }
-    const updated = updateDemoBooking(reference, patch);
-    if (!updated) {
-      saveDemoBooking({ ...target, ...patch });
-    }
+    await modifyBookingViaApi(target, patch);
     setModifyTarget(null);
     setBannerMessage(`${target.listingName} (${target.reference}) was updated.`);
   };
