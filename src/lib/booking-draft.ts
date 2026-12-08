@@ -1,6 +1,7 @@
 import { calculateCommissionCentavos, calculateRentalDays } from "@/lib/format";
 import type {
   BookingStatus,
+  BookingSubmissionPayload,
   BookingSummary,
   CartItem,
   EquipmentBookingPayload,
@@ -432,4 +433,68 @@ export function removeFromCart(listingId: string): Array<CartItem> {
 
 export function clearCart(): void {
   saveCart([]);
+}
+
+export type BookingSubmitResult =
+  | { ok: true; booking: BookingSummary; draftKey: string }
+  | { ok: false; kind: "conflict" | "error"; message: string };
+
+export async function submitBookingWithFallback(
+  payload: BookingSubmissionPayload,
+  fallbackSummary: BookingSummary,
+  options?: { flow?: string | null },
+): Promise<BookingSubmitResult> {
+  try {
+    const response = await fetch("/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    let parsed: unknown;
+    try {
+      parsed = await response.json();
+    } catch {
+      parsed = undefined;
+    }
+
+    if (
+      response.status === 201 &&
+      parsed &&
+      typeof parsed === "object" &&
+      "booking" in parsed &&
+      isBookingSummary(parsed.booking)
+    ) {
+      const mergedBooking: BookingSummary = {
+        ...fallbackSummary,
+        ...parsed.booking,
+        endDate: fallbackSummary.endDate,
+        daysCount: fallbackSummary.daysCount,
+        deliveryFeeCentavos: fallbackSummary.deliveryFeeCentavos,
+      };
+      const draftKey = saveDemoBooking(mergedBooking, options);
+      return { ok: true, booking: mergedBooking, draftKey };
+    }
+
+    if (response.status === 400 || response.status === 404 || response.status === 409) {
+      const message =
+        parsed &&
+        typeof parsed === "object" &&
+        "error" in parsed &&
+        typeof parsed.error === "string"
+          ? parsed.error
+          : "Unable to complete booking.";
+      return {
+        ok: false,
+        kind: response.status === 409 ? "conflict" : "error",
+        message,
+      };
+    }
+
+    const draftKey = saveDemoBooking(fallbackSummary, options);
+    return { ok: true, booking: fallbackSummary, draftKey };
+  } catch {
+    const draftKey = saveDemoBooking(fallbackSummary, options);
+    return { ok: true, booking: fallbackSummary, draftKey };
+  }
 }
