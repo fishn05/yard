@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "oxlint ."
+    "lint": "oxlint .",
+    "db:setup": "node db/setup.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
