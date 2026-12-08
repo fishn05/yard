@@ -432,7 +432,7 @@ export function HomeDiscovery({
               <p className="eyebrow">STILL NEED A SPACE?</p>
               <h2 id="banner-venue-title">Find a venue first, or book gear alone.</h2>
               <p>
-                Search pavilions, lofts, and gardens by date and guest count — with zero forced
+                Search pavilions, lofts, and gardens by date and guest count, with zero forced
                 packages.
               </p>
               <Link href="/venues" className="primary-button">

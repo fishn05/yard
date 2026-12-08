@@ -46,7 +46,7 @@ export function HowYardWorks() {
 
       <header className="page-heading">
         <h1>One event. Start anywhere.</h1>
-        <p>Find a space, rent equipment, or plan both — with separate bookings.</p>
+        <p>Find a space, rent equipment, or plan both, with separate bookings.</p>
       </header>
 
       <section className="how-entry-grid" aria-label="Entry paths">
