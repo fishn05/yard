@@ -20,8 +20,8 @@ import { EquipmentBookingForm, useTodayIsoDate } from "@/components/booking-form
 import {
   createEquipmentBookingSummary,
   loadFavorites,
-  saveDemoBooking,
   STORAGE_SYNC_EVENT,
+  submitBookingWithFallback,
   toggleFavorite,
 } from "@/lib/booking-draft";
 import { getEquipmentRemainingForDate } from "@/lib/fixtures";
@@ -231,13 +231,18 @@ export function EquipmentDetailView({
       return;
     }
     setLocalStatus({ kind: "pending" });
-    const summary = createEquipmentBookingSummary(equipment, payload);
-    const draftKey = saveDemoBooking(summary);
-    const sp = new URLSearchParams({
-      ref: summary.reference,
-      draft: draftKey,
+    const fallbackSummary = createEquipmentBookingSummary(equipment, payload);
+    void submitBookingWithFallback(payload, fallbackSummary).then((result) => {
+      if (!result.ok) {
+        setLocalStatus({ kind: result.kind, message: result.message });
+        return;
+      }
+      const sp = new URLSearchParams({
+        ref: result.booking.reference,
+        draft: result.draftKey,
+      });
+      router.push(`/booking/confirmation?${sp.toString()}`);
     });
-    router.push(`/booking/confirmation?${sp.toString()}`);
   };
 
   const handleQuoteSubmit = (event: React.FormEvent<HTMLFormElement>) => {

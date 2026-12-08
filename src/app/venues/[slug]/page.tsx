@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { VenueDetailView } from "@/components/venue-detail-view";
-import { FIXTURE_VENUES } from "@/lib/fixtures";
+import { getVenueBySlug, listVenues } from "@/lib/catalog-repo";
 import type { BookingFormStatus } from "@/lib/types";
 
-export function generateStaticParams() {
-  return FIXTURE_VENUES.map((venue) => ({ slug: venue.slug }));
+export async function generateStaticParams() {
+  const venues = await listVenues();
+  return venues.map((venue) => ({ slug: venue.slug }));
 }
 
 function parseFormStatus(
@@ -35,7 +36,7 @@ async function VenueDetailContent({
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const venue = FIXTURE_VENUES.find((item) => item.slug === slug);
+  const venue = await getVenueBySlug(slug);
 
   if (!venue) {
     notFound();

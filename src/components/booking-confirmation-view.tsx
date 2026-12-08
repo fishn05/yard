@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { Check, Copy, Printer, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { CancelBookingDialog, ModifyBookingDialog } from "@/components/cancel-booking-dialog";
+import {
+  cancelBookingViaApi,
+  CancelBookingDialog,
+  loadCancelledRefs,
+  ModifyBookingDialog,
+  modifyBookingViaApi,
+  saveCancelledRef,
+} from "@/components/cancel-booking-dialog";
 import {
   clearPlanBothVenue,
   loadBookingDraft,
   loadPlanBothVenue,
-  saveDemoBooking,
   STORAGE_SYNC_EVENT,
-  updateDemoBooking,
   updateDemoBookingStatus,
 } from "@/lib/booking-draft";
 import {
@@ -32,8 +37,6 @@ export interface BookingConfirmationViewProps {
   onCancelBooking?: (reference: string) => Promise<void> | void;
 }
 
-const CANCELLED_REFS_KEY = "yard:cancelled-refs";
-
 let confirmationStorageRevision = 1;
 
 function subscribeToStorage(callback: () => void): () => void {
@@ -54,38 +57,6 @@ function subscribeToStorage(callback: () => void): () => void {
 
 function getStorageRevision(): number {
   return confirmationStorageRevision;
-}
-
-function loadCancelledRefs(): Set<string> {
-  if (typeof window === "undefined" || window.sessionStorage === undefined) {
-    return new Set();
-  }
-  try {
-    const raw = window.sessionStorage.getItem(CANCELLED_REFS_KEY);
-    if (!raw) {
-      return new Set();
-    }
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return new Set();
-    }
-    return new Set(parsed.filter((item): item is string => typeof item === "string"));
-  } catch {
-    return new Set();
-  }
-}
-
-function saveCancelledRef(reference: string): void {
-  if (typeof window === "undefined" || window.sessionStorage === undefined) {
-    return;
-  }
-  try {
-    const existing = loadCancelledRefs();
-    existing.add(reference);
-    window.sessionStorage.setItem(CANCELLED_REFS_KEY, JSON.stringify(Array.from(existing)));
-  } catch {
-    // Ignore storage errors in demo mode
-  }
 }
 
 export function BookingConfirmationView({
@@ -239,28 +210,36 @@ export function BookingConfirmationView({
     }
     setCancelDialogState({ kind: "pending", booking });
     try {
-      await onCancelBooking?.(reference);
-      updateDemoBookingStatus(reference, "cancelled");
-      saveCancelledRef(reference);
+      if (onCancelBooking) {
+        await onCancelBooking(reference);
+        updateDemoBookingStatus(reference, "cancelled");
+        saveCancelledRef(reference);
+      } else {
+        await cancelBookingViaApi(reference);
+      }
       setCancelledLocally(true);
       setCancelDialogState({ kind: "closed" });
       setCancelBanner(
         `${booking.listingName} (${booking.reference}) was cancelled and availability was restored.`,
       );
     } catch (error) {
+      const msg =
+        error !== null &&
+        typeof error === "object" &&
+        "message" in error &&
+        typeof error.message === "string"
+          ? error.message
+          : "Unable to cancel booking right now.";
       setCancelDialogState({
         kind: "error",
         booking,
-        message: error instanceof Error ? error.message : "Unable to cancel booking right now.",
+        message: msg,
       });
     }
   };
 
-  const handleSaveModify = (reference: string, patch: Partial<BookingSummary>) => {
-    const updated = updateDemoBooking(reference, patch);
-    if (!updated) {
-      saveDemoBooking({ ...booking, ...patch });
-    }
+  const handleSaveModify = async (_reference: string, patch: Partial<BookingSummary>) => {
+    await modifyBookingViaApi(booking, patch);
     setModifyDialogOpen(false);
     setCancelBanner(`${booking.listingName} (${booking.reference}) was updated.`);
   };

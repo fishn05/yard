@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { BookingConfirmationView } from "@/components/booking-confirmation-view";
-import { FIXTURE_BOOKINGS } from "@/lib/fixtures";
+import { getBookingByReference, listBookings } from "@/lib/catalog-repo";
 
 async function ConfirmationContent({
   searchParams,
@@ -11,7 +11,8 @@ async function ConfirmationContent({
   const ref = typeof sp.ref === "string" ? sp.ref : "YRD-DEMO-V001";
   const draftKey = typeof sp.draft === "string" ? sp.draft : null;
   const flow = typeof sp.flow === "string" ? sp.flow : null;
-  const booking = FIXTURE_BOOKINGS.find((item) => item.reference === ref) ?? FIXTURE_BOOKINGS[0];
+  const booking =
+    (await getBookingByReference(ref)) ?? (await listBookings())[0] ?? null;
 
   return (
     <BookingConfirmationView

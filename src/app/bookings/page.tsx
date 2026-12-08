@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { BookingsListView } from "@/components/bookings-list-view";
-import { FIXTURE_BOOKINGS } from "@/lib/fixtures";
+import { listBookings } from "@/lib/catalog-repo";
 import type { AsyncViewState, BookingSummary } from "@/lib/types";
 
 function parsePreviewState(
@@ -25,8 +25,9 @@ async function BookingsContent({
 }) {
   const sp = await searchParams;
   const previewState = parsePreviewState(sp.state);
+  const bookings = await listBookings();
 
-  return <BookingsListView bookings={FIXTURE_BOOKINGS} viewState={previewState} />;
+  return <BookingsListView bookings={bookings} viewState={previewState} />;
 }
 
 export default function BookingsPage({
