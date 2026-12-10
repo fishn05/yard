@@ -19,4 +19,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Design system
 - Follow DESIGN.md at the repository root for UI color, type, spacing and components.
 - Use the exported CSS variables in src/app/design-tokens.css.
-- The Yard landing-page composition and content come from Figma frame 10:2; Airbnb tokens replace its original Apple styling.
+- The approved Yard blue draft is Figma section 102:732; complete flows are in 131:837. Preserve the original homepage search pill and use the square border-only availability calendar.
+
+## Image sourcing
+- Never generate or use AI-generated images.
+- For placeholder or filler imagery, search the web for real photographs or stock photos instead.
+- Keep source links for selected photos and identify filler photos as placeholders in design reviews.
