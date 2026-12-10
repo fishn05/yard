@@ -15,7 +15,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Yard — Venues and equipment in Metro Cebu",
+  title: "Yard",
   description:
     "Find event venues and rental equipment in Metro Cebu. Search separately and start wherever your event needs you.",
 };

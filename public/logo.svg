@@ -1,18 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="yard-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2d66e8" />
-      <stop offset="55%" stop-color="#2459d3" />
-      <stop offset="100%" stop-color="#1c46a8" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="15" fill="url(#yard-bg)" />
-  <circle cx="32" cy="18" r="3.4" fill="#b8caf3" />
-  <path
-    d="M17.5 18.5L32 35.5M46.5 18.5L32 35.5M32 35.5V48.5"
-    stroke="#ffffff"
-    stroke-width="7.2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <rect width="64" height="64" rx="14" fill="#2459d3" />
+  <path d="M15 15H25.5L37 33V49H27V33L15 15Z" fill="#ffffff" />
+  <path d="M38.5 15H49L39.3 30.1L34.1 21.8L38.5 15Z" fill="#9fc0ff" />
 </svg>
