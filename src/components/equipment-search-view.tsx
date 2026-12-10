@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Heart,
   Layers,
+  Map as MapIcon,
   MapPin,
   Package,
   RotateCcw,
@@ -23,12 +24,15 @@ import {
 } from "@/lib/booking-draft";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { OsmMap } from "@/components/ui/osm-map";
+import type { OsmMapMarker } from "@/components/ui/osm-map";
 import { DEMO_DATES, getEquipmentRemainingForDate } from "@/lib/fixtures";
 import {
   buildContextQuery,
   EQUIPMENT_CATEGORIES,
   formatEventDate,
   formatPesos,
+  getCityCoordinates,
   getEquipmentCategoryLabel,
   isEquipmentCategory,
   isMetroCebuCity,
@@ -191,6 +195,9 @@ export function EquipmentSearchView({
     isEquipmentSortOption(rawSort) ? rawSort : "featured",
   );
   const [savedOnly, setSavedOnly] = useState(rawSaved);
+  const [showMap, setShowMap] = useState(false);
+  const [selectedMapItemId, setSelectedMapItemId] = useState<string | null>(null);
+  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
 
   const lastSearchParamsRef = useRef(searchParams.toString());
   const today = useSyncExternalStore(subscribeNoop, getTodayIsoDate, getServerToday);
@@ -563,6 +570,16 @@ export function EquipmentSearchView({
             options={EQUIPMENT_SORT_OPTIONS}
           />
         </div>
+
+        <button
+          type="button"
+          className="secondary-button-pill"
+          aria-pressed={showMap}
+          onClick={() => setShowMap((prev) => !prev)}
+        >
+          <MapIcon size={15} aria-hidden="true" />
+          <span>{showMap ? "Hide map" : "Show delivery map"}</span>
+        </button>
       </div>
 
       <div className="category-pills-row" role="group" aria-label="Equipment categories">
@@ -658,71 +675,105 @@ export function EquipmentSearchView({
           </div>
         </section>
       ) : (
-        <>
-          <div className="results-summary-bar">
-            <h2>
-              {resolvedState.data.length}{" "}
-              {resolvedState.data.length === 1 ? "rental item available" : "rental items available"}
-            </h2>
-            {date ? (
-              <p className="results-muted">Stock for {formatEventDate(date)}</p>
-            ) : (
-              <p className="results-muted">Select an event date to check remaining stock</p>
-            )}
-          </div>
+        <div className="venues-split-layout" data-map-open={showMap}>
+          <div>
+            <div className="results-summary-bar">
+              <h2>
+                {resolvedState.data.length}{" "}
+                {resolvedState.data.length === 1 ? "rental item available" : "rental items available"}
+              </h2>
+              {date ? (
+                <p className="results-muted">Stock for {formatEventDate(date)}</p>
+              ) : (
+                <p className="results-muted">Select an event date to check remaining stock</p>
+              )}
+            </div>
 
-          <div className="card-grid-4">
-            {resolvedState.data.map((item) => {
-              const stockCount = item.remainingQuantity ?? item.quantityTotal;
-              const stockText = date
-                ? `${stockCount} ${pluralizeUnit(item.unitLabel, stockCount)} available`
-                : `${item.quantityTotal} ${pluralizeUnit(item.unitLabel, item.quantityTotal)} total`;
-              const favorited = favoriteIds.includes(item.id);
+            <div className="card-grid-4">
+              {resolvedState.data.map((item) => {
+                const stockCount = item.remainingQuantity ?? item.quantityTotal;
+                const stockText = date
+                  ? `${stockCount} ${pluralizeUnit(item.unitLabel, stockCount)} available`
+                  : `${item.quantityTotal} ${pluralizeUnit(item.unitLabel, item.quantityTotal)} total`;
+                const favorited = favoriteIds.includes(item.id);
 
-              return (
-                <Link
-                  key={item.id}
-                  href={`/equipment/${item.slug}${detailQuery}`}
-                  className="listing-card"
-                >
-                  <div className="listing-card-photo">
-                    <img src={item.imageUrl} alt={item.name} />
-                    <button
-                      type="button"
-                      className="favorite-btn"
-                      data-active={favorited}
-                      aria-pressed={favorited}
-                      aria-label={favorited ? `Remove ${item.name} from saved` : `Save ${item.name}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggleFavorite(item.id);
-                      }}
-                    >
-                      <Heart size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                  <div className="listing-card-meta">
-                    <div className="listing-card-title-row">
-                      <h3>{item.name}</h3>
-                      <span className="rating-badge" aria-label={`Rated ${item.rating} out of 5`}>
-                        <Star size={12} aria-hidden="true" />
-                        <span>{item.rating.toFixed(1)}</span>
-                        <span>({item.reviewCount})</span>
-                      </span>
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/equipment/${item.slug}${detailQuery}`}
+                    className="listing-card"
+                    onMouseEnter={() => setHoveredItemId(item.id)}
+                    onMouseLeave={() => setHoveredItemId(null)}
+                  >
+                    <div className="listing-card-photo">
+                      <img src={item.imageUrl} alt={item.name} />
+                      <button
+                        type="button"
+                        className="favorite-btn"
+                        data-active={favorited}
+                        aria-pressed={favorited}
+                        aria-label={favorited ? `Remove ${item.name} from saved` : `Save ${item.name}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          toggleFavorite(item.id);
+                        }}
+                      >
+                        <Heart size={16} aria-hidden="true" />
+                      </button>
                     </div>
-                    <p className="listing-card-sub">
-                      {stockText} · Min. {item.minOrderQuantity}
-                    </p>
-                    <p className="listing-card-price">
-                      {formatPesos(item.pricePerUnitCentavos)} / {item.unitLabel} / day
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
+                    <div className="listing-card-meta">
+                      <div className="listing-card-title-row">
+                        <h3>{item.name}</h3>
+                        <span className="rating-badge" aria-label={`Rated ${item.rating} out of 5`}>
+                          <Star size={12} aria-hidden="true" />
+                          <span>{item.rating.toFixed(1)}</span>
+                          <span>({item.reviewCount})</span>
+                        </span>
+                      </div>
+                      <p className="listing-card-sub">
+                        {stockText} · Min. {item.minOrderQuantity}
+                      </p>
+                      <p className="listing-card-price">
+                        {formatPesos(item.pricePerUnitCentavos)} / {item.unitLabel} / day
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </>
+
+          {showMap ? (
+            <aside className="venues-map-col" aria-label="Metro Cebu equipment delivery map">
+              <OsmMap
+                markers={resolvedState.data.map((item, idx): OsmMapMarker => {
+                  const base =
+                    typeof item.lat === "number" && typeof item.lng === "number"
+                      ? { lat: item.lat, lng: item.lng }
+                      : getCityCoordinates(item.city);
+                  return {
+                    id: item.id,
+                    slug: item.slug,
+                    title: item.name,
+                    subtitle: `Delivers from ${item.city} (${item.serviceCities.join(", ")})`,
+                    priceLabel: formatPesos(item.pricePerUnitCentavos),
+                    imageUrl: item.imageUrl,
+                    lat: base.lat + (idx % 3) * 0.002,
+                    lng: base.lng + (idx % 2) * 0.002,
+                    href: `/equipment/${item.slug}${detailQuery}`,
+                  };
+                })}
+                selectedId={selectedMapItemId}
+                hoveredId={hoveredItemId}
+                onSelectMarker={setSelectedMapItemId}
+                height={520}
+                initialZoom={12}
+                interactive
+              />
+            </aside>
+          ) : null}
+        </div>
       )}
 
       <p className="section-footnote">

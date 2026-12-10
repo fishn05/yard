@@ -2,623 +2,475 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Menu, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
-import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  CART_STORAGE_KEY,
-  clearCart,
-  generateDemoReference,
-  loadOrganizerProfile,
-  removeFromCart,
-  saveDemoBooking,
-  STORAGE_SYNC_EVENT,
-  updateCartQty,
-} from "@/lib/booking-draft";
-import {
-  calculateCommissionCentavos,
-  formatPesos,
-  isMetroCebuCity,
-  METRO_CEBU_CITIES,
-} from "@/lib/format";
-import { CustomDatePicker } from "@/components/ui/custom-date-picker";
-import { CustomSelect } from "@/components/ui/custom-select";
-import type { BookingSummary, CartItem, MetroCebuCity } from "@/lib/types";
+  Building2,
+  CalendarDays,
+  CircleHelp,
+  CircleUserRound,
+  ClipboardList,
+  Heart,
+  LogOut,
+  Menu,
+  Search,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { isAdminEmail } from "@/lib/admin-auth";
+import { SearchNavigation } from "./search-navigation";
+import { useYard } from "./yard-provider";
 
-const subscribeStorage = (onStoreChange: () => void): (() => void) => {
-  if (typeof window === "undefined") {
-    return () => {};
-  }
-  window.addEventListener(STORAGE_SYNC_EVENT, onStoreChange);
-  window.addEventListener("storage", onStoreChange);
-  return () => {
-    window.removeEventListener(STORAGE_SYNC_EVENT, onStoreChange);
-    window.removeEventListener("storage", onStoreChange);
-  };
-};
-
-const getCartSnapshot = (): string => {
-  if (typeof window === "undefined") {
-    return "[]";
-  }
-  try {
-    return window.sessionStorage.getItem(CART_STORAGE_KEY) ?? "[]";
-  } catch {
-    return "[]";
-  }
-};
-
-const getServerCartSnapshot = (): string => "[]";
-
-function isCartItem(value: unknown): value is CartItem {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-  return (
-    "listingId" in value &&
-    typeof value.listingId === "string" &&
-    "listingSlug" in value &&
-    typeof value.listingSlug === "string" &&
-    "listingName" in value &&
-    typeof value.listingName === "string" &&
-    "imageUrl" in value &&
-    typeof value.imageUrl === "string" &&
-    "quantity" in value &&
-    typeof value.quantity === "number" &&
-    "unitLabel" in value &&
-    typeof value.unitLabel === "string" &&
-    "pricePerUnitCentavos" in value &&
-    typeof value.pricePerUnitCentavos === "number"
-  );
+function isNode(target: EventTarget | null): target is Node {
+  return target !== null && typeof target === "object" && "nodeType" in target;
 }
 
-function buildContextSuffix(searchParams: Readonly<URLSearchParams>): string {
-  const context = new URLSearchParams();
-  for (const key of ["date", "city"]) {
-    const value = searchParams.get(key);
-    if (value) {
-      context.set(key, value);
-    }
-  }
-  if (searchParams.get("flow") === "both") {
-    context.set("flow", "both");
-  }
-  return context.size ? `?${context.toString()}` : "";
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0] ?? "")
+    .join("")
+    .toUpperCase();
 }
 
-function isDomNode(value: EventTarget | null): value is Node {
-  return value !== null && typeof value === "object" && "nodeType" in value;
+interface AccountMenuProps {
+  host: boolean;
+  signInHref: string;
+  signUpHref: string;
+  isActive: (href: string) => boolean;
 }
 
-function EquipmentCartDrawer({
-  open,
-  onClose,
-  cartItems,
-}: {
-  open: boolean;
-  onClose: () => void;
-  cartItems: ReadonlyArray<CartItem>;
-}) {
+function AccountMenu({ host, signInHref, signUpHref, isActive }: AccountMenuProps) {
+  const { data, act } = useYard();
+  const path = usePathname();
   const router = useRouter();
-  const profile = useMemo(() => (open ? loadOrganizerProfile() : null), [open]);
-  const [eventDate, setEventDate] = useState("2026-12-18");
-  const [deliveryCity, setDeliveryCity] = useState<MetroCebuCity>("Cebu City");
-  const [organizerName, setOrganizerName] = useState(profile?.organizerName ?? "Alex Reyes");
-  const [organizerEmail, setOrganizerEmail] = useState(
-    profile?.organizerEmail ?? "alex@cebu-events.ph",
-  );
-  const [organizerPhone, setOrganizerPhone] = useState(
-    profile?.organizerPhone ?? "+63 917 555 0142",
-  );
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const open = openPath === path;
+  const user = data?.user;
+  const unread = data?.notifications.length ?? 0;
+  const initials = user ? getInitials(user.name) : "";
 
   useEffect(() => {
     if (!open) {
       return;
     }
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        containerRef.current &&
+        isNode(event.target) &&
+        !containerRef.current.contains(event.target)
+      ) {
+        setOpenPath(null);
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpenPath(null);
+        triggerRef.current?.focus();
+      }
     };
-  }, [open, onClose]);
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
-  if (!open) {
-    return null;
+  function openAndFocusFirst() {
+    setOpenPath(path);
+    requestAnimationFrame(() => {
+      containerRef.current?.querySelector<HTMLAnchorElement>("#yard-account-menu a")?.focus();
+    });
   }
 
-  const subtotalCentavos = cartItems.reduce(
-    (sum, item) => sum + item.pricePerUnitCentavos * item.quantity,
-    0,
-  );
-  const commissionCentavos = calculateCommissionCentavos(subtotalCentavos);
-  const totalCentavos = subtotalCentavos + commissionCentavos;
-  const totalUnits = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-
-  const handleCheckout = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (cartItems.length === 0) {
-      return;
+  function toggleMenu() {
+    if (open) {
+      setOpenPath(null);
+    } else {
+      openAndFocusFirst();
     }
-    if (!eventDate || !organizerName.trim() || !organizerEmail.trim() || !organizerPhone.trim()) {
-      setErrorMessage("Please provide an event date and organizer contact details.");
-      return;
+  }
+
+  async function signOut() {
+    setBusy(true);
+    setError("");
+    try {
+      await act({ action: "signout" });
+      setOpenPath(null);
+      router.push("/");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Unable to sign out. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    setErrorMessage(null);
+  }
 
-    const primary = cartItems[0];
-    const reference = generateDemoReference("equipment");
-    const summary: BookingSummary = {
-      reference,
-      listingType: "equipment",
-      listingId: primary.listingId,
-      listingSlug: primary.listingSlug,
-      listingName:
-        cartItems.length === 1
-          ? primary.listingName
-          : `${primary.listingName} + ${cartItems.length - 1} more`,
-      imageUrl: primary.imageUrl,
-      city: deliveryCity,
-      eventDate,
-      daysCount: 1,
-      quantity: totalUnits,
-      unitLabel: cartItems.length === 1 ? primary.unitLabel : "item",
-      guestCount: null,
-      deliveryCity,
-      organizerName: organizerName.trim(),
-      organizerEmail: organizerEmail.trim(),
-      organizerPhone: organizerPhone.trim(),
-      organizerCompany: profile?.organizerCompany ?? null,
-      notes: `Bundled setup cart (${cartItems.length} equipment types)`,
-      status: "confirmed",
-      subtotalCentavos,
-      commissionCentavos,
-      totalCentavos,
-      cartItems: [...cartItems],
-      createdAt: new Date().toISOString(),
-    };
-
-    saveDemoBooking(summary);
-    clearCart();
-    onClose();
-    router.push(`/booking/confirmation?ref=${encodeURIComponent(reference)}&draft=${encodeURIComponent(reference)}`);
-  };
+  const triggerLabel = user
+    ? `Account menu for ${user.name}${unread ? `, ${unread} unread` : ""}`
+    : "Open navigation menu";
 
   return (
-    <div
-      className="modal-scrim"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <aside className="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
-        <div className="modal-header">
-          <div>
-            <h2 id="cart-drawer-title">Setup cart</h2>
-            <p className="results-muted">
-              {cartItems.length === 0
-                ? "Bundle multiple rental items into one request."
-                : `${totalUnits} total units across ${cartItems.length} ${cartItems.length === 1 ? "item" : "items"}`}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="ghost-pill-button"
-            aria-label="Close setup cart"
-            onClick={onClose}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
+    <div className="yard-account-control" ref={containerRef}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="yard-account-pill"
+        aria-label={triggerLabel}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="yard-account-menu"
+        onClick={toggleMenu}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            openAndFocusFirst();
+          }
+        }}
+      >
+        <Menu size={16} strokeWidth={2} aria-hidden="true" />
+        <span className="yard-account-avatar" data-signed-in={Boolean(user)}>
+          {user ? (
+            <span className="yard-profile-initials">{initials}</span>
+          ) : (
+            <CircleUserRound size={20} strokeWidth={1.75} aria-hidden="true" />
+          )}
+          {unread > 0 ? <span className="yard-profile-unread" aria-hidden="true" /> : null}
+        </span>
+      </button>
 
-        {cartItems.length === 0 ? (
-          <div className="state-panel">
-            <p className="state-title">Your setup cart is empty</p>
-            <p className="state-body">
-              Add chairs, tents, sound, or lighting from any equipment page to book them together.
-            </p>
-            <Link href="/equipment" className="primary-button-pill" onClick={onClose}>
-              Browse equipment
+      {open ? (
+        <nav
+          className="yard-account-menu"
+          id="yard-account-menu"
+          aria-label="Account and help"
+        >
+          {user ? (
+            <div className="yard-menu-group">
+              <p className="yard-menu-name">{user.name}</p>
+              <Link
+                href="/account"
+                aria-current={isActive("/account") ? "page" : undefined}
+                onClick={() => setOpenPath(null)}
+              >
+                <CircleUserRound size={18} aria-hidden="true" />
+                <span>Account and updates</span>
+                {unread > 0 ? <span className="yard-nav-badge">{unread}</span> : null}
+              </Link>
+              <Link
+                href="/requests"
+                aria-current={isActive("/requests") ? "page" : undefined}
+                onClick={() => setOpenPath(null)}
+              >
+                <ClipboardList size={18} aria-hidden="true" />
+                <span>My requests</span>
+              </Link>
+              <Link
+                href="/saved"
+                aria-current={isActive("/saved") ? "page" : undefined}
+                onClick={() => setOpenPath(null)}
+              >
+                <Heart size={18} aria-hidden="true" />
+                <span>Saved</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="yard-menu-group">
+              <Link
+                className="yard-menu-emphasis"
+                href={signInHref}
+                aria-current={isActive("/sign-in") ? "page" : undefined}
+                onClick={() => setOpenPath(null)}
+              >
+                Sign in
+              </Link>
+              <Link href={signUpHref} onClick={() => setOpenPath(null)}>
+                Create an account
+              </Link>
+            </div>
+          )}
+
+          <div className="yard-menu-group">
+            <Link
+              href="/how-it-works"
+              aria-current={isActive("/how-it-works") ? "page" : undefined}
+              onClick={() => setOpenPath(null)}
+            >
+              <CircleHelp size={18} aria-hidden="true" />
+              <span>How Yard works</span>
+            </Link>
+            {isAdminEmail(user?.email) ? (
+              <Link href="/admin" onClick={() => setOpenPath(null)}>
+                <ShieldCheck size={18} aria-hidden="true" />
+                <span>Admin console</span>
+              </Link>
+            ) : null}
+            {host ? (
+              <>
+                <Link
+                  href="/host/profile"
+                  aria-current={isActive("/host/profile") ? "page" : undefined}
+                  onClick={() => setOpenPath(null)}
+                >
+                  <Store size={18} aria-hidden="true" />
+                  <span>Business profile</span>
+                </Link>
+                <Link
+                  href="/host/records"
+                  aria-current={isActive("/host/records") ? "page" : undefined}
+                  onClick={() => setOpenPath(null)}
+                >
+                  <ClipboardList size={18} aria-hidden="true" />
+                  <span>Booking records</span>
+                </Link>
+              </>
+            ) : null}
+          </div>
+
+          <div className="yard-menu-group">
+            <Link
+              className="yard-menu-business"
+              href={host ? "/account" : "/host"}
+              onClick={() => setOpenPath(null)}
+            >
+              <Store size={18} aria-hidden="true" />
+              <span>
+                <strong>{host ? "Organizer workspace" : "For businesses"}</strong>
+                <small>
+                  {host
+                    ? "Browse and manage your event requests"
+                    : "List your venues and rental equipment"}
+                </small>
+              </span>
             </Link>
           </div>
-        ) : (
-          <form className="cart-drawer-body" onSubmit={handleCheckout}>
-            <div className="cart-items-list">
-              {cartItems.map((item) => (
-                <div key={item.listingId} className="cart-item-row">
-                  <img src={item.imageUrl} alt={item.listingName} className="cart-item-thumb" />
-                  <div className="cart-item-info">
-                    <Link
-                      href={`/equipment/${item.listingSlug}`}
-                      className="cart-item-title"
-                      onClick={onClose}
-                    >
-                      {item.listingName}
-                    </Link>
-                    <p className="results-muted">
-                      {formatPesos(item.pricePerUnitCentavos)} / {item.unitLabel} / day
-                    </p>
-                  </div>
-                  <div className="cart-item-controls">
-                    <div className="stepper-control">
-                      <button
-                        type="button"
-                        aria-label={`Decrease ${item.listingName} quantity`}
-                        onClick={() => updateCartQty(item.listingId, item.quantity - 1)}
-                      >
-                        <Minus size={14} aria-hidden="true" />
-                      </button>
-                      <span className="cart-item-qty" aria-label="Quantity">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Increase ${item.listingName} quantity`}
-                        onClick={() => updateCartQty(item.listingId, item.quantity + 1)}
-                      >
-                        <Plus size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      className="ghost-pill-button"
-                      aria-label={`Remove ${item.listingName}`}
-                      onClick={() => removeFromCart(item.listingId)}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
 
-            <div className="form-grid-2">
-              <div className="form-field">
-                <span>Event date</span>
-                <CustomDatePicker
-                  ariaLabel="Event date"
-                  variant="field"
-                  value={eventDate}
-                  onChange={setEventDate}
-                  placeholder="Select event date"
-                />
-              </div>
-              <div className="form-field">
-                <span>Delivery city</span>
-                <CustomSelect
-                  ariaLabel="Delivery city"
-                  variant="field"
-                  value={deliveryCity}
-                  onChange={(val) => {
-                    if (isMetroCebuCity(val)) {
-                      setDeliveryCity(val);
-                    }
-                  }}
-                  options={METRO_CEBU_CITIES.map((c) => ({ value: c, label: c }))}
-                />
-              </div>
-              <label className="form-field">
-                <span>Organizer name</span>
-                <input
-                  type="text"
-                  value={organizerName}
-                  onChange={(e) => setOrganizerName(e.target.value)}
-                  required
-                />
-              </label>
-              <label className="form-field">
-                <span>Email</span>
-                <input
-                  type="email"
-                  value={organizerEmail}
-                  onChange={(e) => setOrganizerEmail(e.target.value)}
-                  required
-                />
-              </label>
-              <label className="form-field">
-                <span>Phone</span>
-                <input
-                  type="tel"
-                  value={organizerPhone}
-                  onChange={(e) => setOrganizerPhone(e.target.value)}
-                  required
-                />
-              </label>
-            </div>
-
-            <dl className="booking-summary-list">
-              <div>
-                <dt>Equipment subtotal</dt>
-                <dd>{formatPesos(subtotalCentavos)}</dd>
-              </div>
-              <div>
-                <dt>Yard service fee (10%)</dt>
-                <dd>{formatPesos(commissionCentavos)}</dd>
-              </div>
-              <div>
-                <dt>Estimated total</dt>
-                <dd>{formatPesos(totalCentavos)}</dd>
-              </div>
-            </dl>
-
-            {errorMessage ? (
-              <p className="field-error" role="alert">
-                {errorMessage}
-              </p>
-            ) : null}
-
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="ghost-pill-button"
-                onClick={() => clearCart()}
-              >
-                Clear cart
+          {user ? (
+            <div className="yard-menu-group">
+              <button type="button" disabled={busy} onClick={() => void signOut()}>
+                <LogOut size={18} aria-hidden="true" />
+                <span>{busy ? "Signing out…" : "Sign out"}</span>
               </button>
-              <button type="submit" className="primary-button-pill">
-                Checkout bundle
-              </button>
+              {error ? (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              ) : null}
             </div>
-          </form>
-        )}
-      </aside>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }
 
-function HeaderNavigation() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [openForPath, setOpenForPath] = useState<string | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
-  const open = openForPath === pathname;
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const suffix = buildContextSuffix(searchParams);
+export function SiteHeader() {
+  const { data } = useYard();
+  const path = usePathname();
+  const params = useSearchParams();
+  if (path.startsWith("/admin")) {
+    return null;
+  }
+  const host = path.startsWith("/host");
+  const user = data?.user;
+  const unread = data?.notifications.length ?? 0;
+  const ownsBusiness = Boolean(
+    user && data?.businesses.some((business) => business.ownerId === user.id),
+  );
+  const businessHref = ownsBusiness ? "/host/dashboard" : "/host";
 
-  const rawCart = useSyncExternalStore(subscribeStorage, getCartSnapshot, getServerCartSnapshot);
-  const cartItems = useMemo(() => {
-    try {
-      const parsed: unknown = JSON.parse(rawCart);
-      return Array.isArray(parsed) ? parsed.filter(isCartItem) : [];
-    } catch {
-      return [];
+  const current = path + (params.size ? `?${params.toString()}` : "");
+  const nextTarget = encodeURIComponent(path.startsWith("/sign-") ? "/account" : current);
+  const signInHref = `/sign-in?next=${nextTarget}`;
+  const signUpHref = `/sign-up?next=${nextTarget}`;
+
+  const isExplore =
+    path === "/" ||
+    ["/map", "/venues", "/equipment", "/businesses"].some(
+      (route) => path === route || path.startsWith(`${route}/`),
+    );
+
+  const isActive = (href: string) => {
+    if (href === "/map") {
+      return isExplore;
     }
-  }, [rawCart]);
-  const cartCount = cartItems.length;
-
-  useEffect(() => {
-    if (!open) {
-      return;
+    if (href === "/how-it-works" && path === "/faq") {
+      return true;
     }
+    if (href === "/host/dashboard" && path.startsWith("/host/requests")) {
+      return true;
+    }
+    return path === href || path.startsWith(`${href}/`);
+  };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const getFocusableElements = (): Array<HTMLElement> => {
-      const elements: Array<HTMLElement> = [];
-      if (menuButton.current) {
-        elements.push(menuButton.current);
-      }
-      if (navRef.current) {
-        const navFocusables = navRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        );
-        for (const el of navFocusables) {
-          elements.push(el);
-        }
-      }
-      return elements;
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpenForPath(null);
-        menuButton.current?.focus();
-        return;
-      }
-      if (event.key === "Tab") {
-        const focusables = getFocusableElements();
-        const first = focusables.at(0);
-        const last = focusables.at(-1);
-        if (!first || !last) {
-          return;
-        }
-        const active = document.activeElement;
-        const isInside = focusables.some((el) => el === active);
-
-        if (event.shiftKey) {
-          if (!isInside || active === first) {
-            event.preventDefault();
-            last.focus();
-          }
-        } else if (!isInside || active === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!isDomNode(target)) {
-        return;
-      }
-      if (navRef.current?.contains(target) || menuButton.current?.contains(target)) {
-        return;
-      }
-      setOpenForPath(null);
-    };
-
-    const mediaQuery = window.matchMedia("(min-width: 745px)");
-    const handleMediaChange = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        setOpenForPath(null);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
-    mediaQuery.addEventListener("change", handleMediaChange);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
-      mediaQuery.removeEventListener("change", handleMediaChange);
-    };
-  }, [open]);
-
-  const navLinks = [
-    { href: "/venues", label: "Venues" },
-    { href: "/equipment", label: "Equipment" },
-    { href: "/faq", label: "FAQ" },
-    { href: "/host/dashboard", label: "Hosting" },
+  const hostLinks = [
+    { href: "/host/dashboard", label: "Requests" },
+    { href: "/host/listings", label: "Listings" },
+    { href: "/host/availability", label: "Availability" },
   ];
 
-  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const mobileLinks =
+    host && user
+      ? [
+          {
+            href: "/host/dashboard",
+            activeHref: "/host/dashboard",
+            label: "Requests",
+            icon: ClipboardList,
+          },
+          {
+            href: "/host/listings",
+            activeHref: "/host/listings",
+            label: "Listings",
+            icon: Building2,
+          },
+          {
+            href: "/host/availability",
+            activeHref: "/host/availability",
+            label: "Calendar",
+            icon: CalendarDays,
+          },
+          { href: "/account", activeHref: "/account", label: "Account", icon: CircleUserRound },
+        ]
+      : [
+          { href: "/map", activeHref: "/map", label: "Explore", icon: Search },
+          {
+            href: user ? "/saved" : "/sign-in?next=%2Fsaved",
+            activeHref: "/saved",
+            label: "Saved",
+            icon: Heart,
+          },
+          ...(user
+            ? [
+                {
+                  href: "/requests",
+                  activeHref: "/requests",
+                  label: "Requests",
+                  icon: ClipboardList,
+                },
+              ]
+            : []),
+          {
+            href: user ? "/account" : signInHref,
+            activeHref: user ? "/account" : "/sign-in",
+            label: user ? "Account" : "Sign in",
+            icon: CircleUserRound,
+          },
+        ];
+
+  const showSearchNav = !host;
 
   return (
     <>
-      {open ? (
-        <div className="nav-backdrop" aria-hidden="true" onClick={() => setOpenForPath(null)} />
-      ) : null}
+      <header
+        className="site-header yard-site-header"
+        data-home={path === "/"}
+        data-compact={!host && path !== "/"}
+      >
+        <div className="container header-inner">
+          <div className="brand-group">
+            <Link href="/" className="brand" aria-label="Yard home">
+              yard
+            </Link>
+            <span className="location-pill">{host ? "Business" : "Metro Cebu"}</span>
+          </div>
+
+          {showSearchNav ? (
+            <SearchNavigation />
+          ) : (
+            <nav className="yard-primary-nav" aria-label="Main navigation">
+              {hostLinks.map(({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="yard-primary-link"
+                  aria-current={isActive(href) ? "page" : undefined}
+                >
+                  <span>{label}</span>
+                </Link>
+              ))}
+            </nav>
+          )}
+
+          <div className="yard-header-tools">
+            <div className="yard-workspace-switch" role="group" aria-label="Workspace mode">
+              <Link
+                href="/"
+                className="yard-workspace-option"
+                data-active={!host}
+                aria-current={!host ? "true" : undefined}
+              >
+                Organizer
+              </Link>
+              <Link
+                href={businessHref}
+                className="yard-workspace-option"
+                data-active={host}
+                aria-current={host ? "true" : undefined}
+              >
+                <Store size={14} aria-hidden="true" />
+                <span>Business</span>
+              </Link>
+            </div>
+            <AccountMenu
+              host={host}
+              signInHref={signInHref}
+              signUpHref={signUpHref}
+              isActive={isActive}
+            />
+          </div>
+        </div>
+      </header>
 
       <nav
-        ref={navRef}
-        id="main-navigation"
-        className="header-nav"
-        aria-label="Main navigation"
-        data-open={open}
+        className="yard-mobile-nav"
+        aria-label={host && user ? "Business navigation" : "Mobile navigation"}
       >
-        <div className="header-nav-links">
-          {navLinks.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={`${href}${suffix}`}
-              aria-current={isCurrent(href) ? "page" : undefined}
-              onClick={() => setOpenForPath(null)}
-            >
-              {label}
-            </Link>
-          ))}
-        </div>
-        <Link
-          href={`/bookings${suffix}`}
-          className="nav-pill nav-pill-mobile"
-          aria-current={isCurrent("/bookings") ? "page" : undefined}
-          onClick={() => setOpenForPath(null)}
-        >
-          My bookings
-        </Link>
+        {mobileLinks.map(({ href, activeHref, label, icon: Icon }) => (
+          <Link
+            key={label}
+            href={href}
+            aria-current={isActive(activeHref) ? "page" : undefined}
+          >
+            <Icon size={22} strokeWidth={1.65} aria-hidden="true" />
+            <span>{label}</span>
+            {label === "Account" && unread > 0 ? (
+              <span className="yard-mobile-unread" aria-label={`${unread} unread updates`} />
+            ) : null}
+          </Link>
+        ))}
       </nav>
-
-      <div className="header-actions">
-        <button
-          type="button"
-          className="cart-trigger-btn"
-          aria-label={`Open setup cart (${cartCount} items)`}
-          onClick={() => setCartOpen(true)}
-        >
-          <ShoppingBag size={18} aria-hidden="true" />
-          <span className="cart-trigger-label">Cart</span>
-          {cartCount > 0 ? <span className="cart-badge">{cartCount}</span> : null}
-        </button>
-
-        <Link
-          href={`/bookings${suffix}`}
-          className="nav-pill nav-pill-desktop"
-          aria-current={isCurrent("/bookings") ? "page" : undefined}
-        >
-          My bookings
-        </Link>
-
-        <button
-          ref={menuButton}
-          className="menu-toggle"
-          type="button"
-          aria-expanded={open}
-          aria-controls="main-navigation"
-          aria-label={open ? "Close navigation" : "Open navigation"}
-          onClick={() => setOpenForPath((prev) => (prev === pathname ? null : pathname))}
-        >
-          {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
-        </button>
-      </div>
-
-      <EquipmentCartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        cartItems={cartItems}
-      />
     </>
   );
 }
 
-function FooterNavigation() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const suffix = buildContextSuffix(searchParams);
-
-  const links = [
-    { href: "/venues", label: "Venues" },
-    { href: "/equipment", label: "Equipment" },
-    { href: "/faq", label: "FAQ" },
-    { href: "/host", label: "List your space" },
-    { href: "/host/dashboard", label: "Host dashboard" },
-    { href: "/bookings", label: "My bookings" },
-  ];
-
-  return (
-    <nav aria-label="Footer navigation">
-      {links.map(({ href, label }) => (
-        <Link
-          key={href}
-          href={`${href}${suffix}`}
-          aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-export function SiteHeader() {
-  return (
-    <header className="site-header">
-      <div className="container header-inner">
-        <div className="brand-group">
-          <Link href="/" className="brand" aria-label="Yard home">
-            yard
-          </Link>
-          <span className="location-pill">Metro Cebu</span>
-        </div>
-        <Suspense fallback={null}>
-          <HeaderNavigation />
-        </Suspense>
-      </div>
-    </header>
-  );
-}
-
 export function SiteFooter() {
+  const path = usePathname();
+  if (path === "/map" || path.startsWith("/admin")) {
+    return null;
+  }
   return (
     <footer className="site-footer">
       <div className="container footer-inner">
-        <p>© Yard · Metro Cebu · Priced in ₱</p>
-        <Suspense fallback={null}>
-          <FooterNavigation />
-        </Suspense>
+        <div className="footer-brand-block">
+          <Link href="/" className="brand">
+            yard
+          </Link>
+          <p>Local venues and rentals, directly from local businesses.</p>
+        </div>
+        <nav aria-label="Footer navigation">
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/faq">Help</Link>
+          <Link href="/host">For businesses</Link>
+        </nav>
       </div>
     </footer>
   );

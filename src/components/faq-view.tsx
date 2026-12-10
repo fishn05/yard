@@ -7,8 +7,7 @@ import { useState } from "react";
 const ENTRY_PATHS = [
   {
     title: "Need a venue?",
-    description:
-      "Search by date, city and guest count. Pick a space and confirm your booking.",
+    description: "Search by date, city and guest count. Choose a space and request a quote.",
     action: "Find a venue",
     href: "/venues",
   },
@@ -30,34 +29,40 @@ const ENTRY_PATHS = [
 
 const FAQ_ITEMS = [
   {
-    id: "booking-separately",
-    question: "How does booking separately work vs. Plan both?",
+    id: "request",
+    question: "When is my booking confirmed?",
     answer:
-      "Yard never forces venue and equipment bundles. You can book a venue alone, rent equipment alone, or choose Plan both to book a venue first and carry your event date and city directly into equipment search. Each reservation stays its own separate booking.",
+      "Send a request from a listing. The business replies with its final quote and terms. Review and accept that quote; Yard rechecks availability and reserves the date or quantity only if it is still available. Pending requests and unaccepted quotes hold no stock.",
   },
   {
-    id: "delivery-cities",
-    question: "Which Metro Cebu cities are covered, and how do delivery fees work?",
+    id: "separate",
+    question: "How does Plan both work?",
     answer:
-      "Yard covers Cebu City, Mandaue, Lapu-Lapu, and Talisay. Equipment listings show which cities each supplier delivers to along with any per-city delivery fee before you submit.",
+      "Confirm a venue first, then choose Find equipment for this event. Your event date and city carry into the equipment map. Each rental is requested and quoted separately; there are no forced packages.",
   },
   {
-    id: "multi-day",
-    question: "Can I book a venue or equipment for multiple days?",
+    id: "payment",
+    question: "How do I pay for a booking?",
     answer:
-      "Yes. Choose both a start date and an optional end date on any venue or equipment booking form. Your subtotal automatically multiplies the daily rate by the number of rental days.",
+      "Arrange payment, delivery, setup and collection directly with the business. Yard does not process rental payments, and a confirmed booking is not a payment receipt. The business’s final quote includes any delivery charges.",
   },
   {
-    id: "modify-cancel",
-    question: "Can I modify or cancel a confirmed booking?",
+    id: "changes",
+    question: "Can I change or cancel a confirmed booking?",
     answer:
-      "Yes. Open My bookings or your confirmation page to reschedule dates, update guest counts or quantities, or cancel a confirmed booking under the listing's cancellation policy.",
+      "Open My requests. Request a change and wait for the business’s revised quote. Your existing booking stays confirmed until you accept the revision and the new availability is checked. Cancellation releases the reservation and notifies both sides. Any refund follows your agreement with the business.",
   },
   {
-    id: "pricing-cart",
-    question: "How is pricing calculated, and what is the setup cart?",
+    id: "business",
+    question: "How do I list my business?",
     answer:
-      "All prices are shown in Philippine pesos (₱) per day with a transparent 10% Yard service fee. When renting multiple equipment items, use Add to setup cart to adjust quantities and check out in one request.",
+      "Use your Yard account to set up a business profile. Add your public contacts and create a venue or equipment listing. Policies, delivery notes and care instructions are optional. After publishing, manage requests, quotes and inventory in your business workspace.",
+  },
+  {
+    id: "dates",
+    question: "Can I arrange a multi-day event?",
+    answer:
+      "Yard currently tracks one event date per request. For a multi-day event, ask the business about availability and agree each day separately. Every reserved date needs its own confirmed request.",
   },
 ] as const;
 

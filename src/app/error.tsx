@@ -19,7 +19,8 @@ export default function GlobalError({
         <p className="eyebrow">SOMETHING WENT WRONG</p>
         <h1 id="route-error-title">We hit an unexpected snag</h1>
         <p className="state-body">
-          {error.message || "This page ran into a temporary issue. Try reloading or jump back to search."}
+          {error.message ||
+            "This page ran into a temporary issue. Try reloading or jump back to search."}
         </p>
         <div className="state-actions">
           <button type="button" className="primary-button-pill" onClick={reset}>
