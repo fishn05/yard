@@ -155,7 +155,7 @@ function mapVenueRow(
     name: row.name,
     city: toMetroCebuCity(row.city),
     category: toVenueCategory(row.category, row.slug),
-    imageUrl: row.imageUrl,
+    imageUrl: fixture?.imageUrl ?? row.imageUrl,
     imageUrls: fixture?.imageUrls ?? [row.imageUrl],
     capacity: row.capacity,
     pricePerDayCentavos: row.pricePerDayCentavos,
@@ -172,7 +172,7 @@ function mapVenueRow(
     houseRules: fixture?.houseRules ?? [],
     cancellationPolicy:
       fixture?.cancellationPolicy ??
-      "Free cancellation up to 7 days before your event date.",
+      "",
     supplier: {
       id: row.supplierId,
       name: row.supplierName,
@@ -191,7 +191,7 @@ function mapEquipmentRow(
     slug: row.slug,
     name: row.name,
     city: toMetroCebuCity(row.city),
-    imageUrl: row.imageUrl,
+    imageUrl: fixture?.imageUrl ?? row.imageUrl,
     imageUrls: fixture?.imageUrls ?? [row.imageUrl],
     category: toEquipmentCategory(row.category),
     serviceCities: row.serviceCities.map(toMetroCebuCity),
@@ -210,7 +210,7 @@ function mapEquipmentRow(
     houseRules: fixture?.houseRules ?? [],
     cancellationPolicy:
       fixture?.cancellationPolicy ??
-      "Free cancellation up to 48 hours before delivery.",
+      "",
     description: row.description,
     supplier: {
       id: row.supplierId,
