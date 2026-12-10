@@ -158,12 +158,7 @@ export class ApiError extends Error {
 export function isPgUniqueViolation(
   error: unknown,
 ): error is { code: string; constraint?: string } {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "23505"
-  );
+  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
 }
 
 export function isDbUnavailableError(error: unknown): boolean {
@@ -172,9 +167,7 @@ export function isDbUnavailableError(error: unknown): boolean {
   }
   if (typeof error === "object" && error !== null && "code" in error) {
     return (
-      error.code === "ECONNREFUSED" ||
-      error.code === "ENOTFOUND" ||
-      error.code === "ETIMEDOUT"
+      error.code === "ECONNREFUSED" || error.code === "ENOTFOUND" || error.code === "ETIMEDOUT"
     );
   }
   return false;

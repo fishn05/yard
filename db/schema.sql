@@ -110,3 +110,9 @@ CREATE INDEX IF NOT EXISTS idx_equipment_city_category
 
 CREATE INDEX IF NOT EXISTS idx_equipment_service_cities
   ON equipment_items USING GIN (service_cities);
+
+-- Authenticated request/quote workspace. Its row is locked for inventory mutations.
+CREATE TABLE IF NOT EXISTS yard_workspace (
+  id INTEGER PRIMARY KEY,
+  data JSONB NOT NULL
+);

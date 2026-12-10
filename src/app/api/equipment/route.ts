@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { query } from "@/lib/db";
-import {
-  equipmentQuerySchema,
-  formatZodError,
-  searchParamsToRecord,
-} from "@/lib/validation";
+import { equipmentQuerySchema, formatZodError, searchParamsToRecord } from "@/lib/validation";
 
 interface EquipmentSummaryRow {
   id: string;
@@ -23,15 +19,10 @@ interface EquipmentSummaryRow {
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const parsed = equipmentQuerySchema.safeParse(
-    searchParamsToRecord(request.nextUrl.searchParams),
-  );
+  const parsed = equipmentQuerySchema.safeParse(searchParamsToRecord(request.nextUrl.searchParams));
 
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: formatZodError(parsed.error) },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: formatZodError(parsed.error) }, { status: 400 });
   }
 
   const { date, city, category, qty } = parsed.data;
@@ -86,9 +77,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     return NextResponse.json({ equipment: result.rows }, { status: 200 });
   } catch {
-    return NextResponse.json(
-      { error: "Unable to complete request right now." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Unable to complete request right now." }, { status: 500 });
   }
 }

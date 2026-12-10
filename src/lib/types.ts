@@ -48,6 +48,8 @@ export interface VenueSummary {
   rating: number;
   reviewCount: number;
   verifiedSupplier: boolean;
+  lat?: number;
+  lng?: number;
 }
 
 export interface VenueDetail extends VenueSummary {
@@ -80,6 +82,8 @@ export interface EquipmentSummary {
   rating: number;
   reviewCount: number;
   verifiedSupplier: boolean;
+  lat?: number;
+  lng?: number;
 }
 
 export interface EquipmentDetail extends EquipmentSummary {

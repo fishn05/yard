@@ -7,6 +7,24 @@ export const METRO_CEBU_CITIES: ReadonlyArray<MetroCebuCity> = [
   "Talisay",
 ] as const;
 
+export interface GeoCoordinates {
+  lat: number;
+  lng: number;
+}
+
+export function getCityCoordinates(city: MetroCebuCity): GeoCoordinates {
+  switch (city) {
+    case "Cebu City":
+      return { lat: 10.3157, lng: 123.8854 };
+    case "Mandaue":
+      return { lat: 10.3385, lng: 123.9205 };
+    case "Lapu-Lapu":
+      return { lat: 10.3145, lng: 124.022 };
+    case "Talisay":
+      return { lat: 10.2447, lng: 123.8494 };
+  }
+}
+
 export const EQUIPMENT_CATEGORIES: ReadonlyArray<{ id: EquipmentCategory; label: string }> = [
   { id: "chairs", label: "Chairs" },
   { id: "tents", label: "Tents" },
@@ -19,9 +37,9 @@ export const VENUE_CATEGORIES: ReadonlyArray<{
   label: string;
   imageUrl: string;
 }> = [
-  { id: "gardens", label: "Gardens & outdoor", imageUrl: "/images/172b2.png" },
-  { id: "lofts", label: "Lofts & studios", imageUrl: "/images/dccaa.png" },
-  { id: "pavilions", label: "Pavilions & halls", imageUrl: "/images/13a58.png" },
+  { id: "gardens", label: "Gardens & outdoor", imageUrl: "/images/stock/beed1.png" },
+  { id: "lofts", label: "Lofts & studios", imageUrl: "/images/stock/efd98.png" },
+  { id: "pavilions", label: "Pavilions & halls", imageUrl: "/images/stock/350ef.png" },
 ];
 
 export function formatPesos(centavos: number): string {
@@ -59,11 +77,7 @@ export function calculateRentalDays(startIso: string, endIso?: string | null): n
   if (!startMatch || !endMatch) {
     return 1;
   }
-  const startMs = Date.UTC(
-    Number(startMatch[1]),
-    Number(startMatch[2]) - 1,
-    Number(startMatch[3]),
-  );
+  const startMs = Date.UTC(Number(startMatch[1]), Number(startMatch[2]) - 1, Number(startMatch[3]));
   const endMs = Date.UTC(Number(endMatch[1]), Number(endMatch[2]) - 1, Number(endMatch[3]));
   const diffDays = Math.round((endMs - startMs) / 86_400_000);
   return Math.max(1, diffDays + 1);
@@ -112,6 +126,7 @@ export function pluralizeUnit(unitLabel: string, count: number): string {
 
 export function buildContextQuery(params: {
   date?: string | null;
+  endDate?: string | null;
   city?: string | null;
   flow?: string | null;
   guests?: number | null;
@@ -121,6 +136,9 @@ export function buildContextQuery(params: {
   const sp = new URLSearchParams();
   if (params.date) {
     sp.set("date", params.date);
+  }
+  if (params.endDate && params.date) {
+    sp.set("endDate", params.endDate);
   }
   if (params.city) {
     sp.set("city", params.city);

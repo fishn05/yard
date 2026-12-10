@@ -34,20 +34,14 @@ export async function GET(
   const { slug } = await context.params;
   const parsedSlug = slugSchema.safeParse(slug);
   if (!parsedSlug.success) {
-    return NextResponse.json(
-      { error: formatZodError(parsedSlug.error) },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: formatZodError(parsedSlug.error) }, { status: 400 });
   }
 
   const parsedQuery = equipmentDetailQuerySchema.safeParse(
     searchParamsToRecord(request.nextUrl.searchParams),
   );
   if (!parsedQuery.success) {
-    return NextResponse.json(
-      { error: formatZodError(parsedQuery.error) },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: formatZodError(parsedQuery.error) }, { status: 400 });
   }
 
   const { date } = parsedQuery.data;
@@ -93,10 +87,7 @@ export async function GET(
 
     const row = result.rows[0];
     if (!row) {
-      return NextResponse.json(
-        { error: "Equipment item not found." },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Equipment item not found." }, { status: 404 });
     }
 
     return NextResponse.json(
@@ -125,9 +116,6 @@ export async function GET(
       { status: 200 },
     );
   } catch {
-    return NextResponse.json(
-      { error: "Unable to complete request right now." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Unable to complete request right now." }, { status: 500 });
   }
 }
