@@ -7,11 +7,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint .",
-    "db:setup": "node db/setup.mjs"
+    "db:setup": "node db/setup.mjs",
+    "db:seed-admin": "tsx scripts/seed-admin.mts",
+    "test": "tsx --test src/lib/yard-service.test.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
     "lucide-react": "^1.87.0",
+    "maplibre-gl": "^6.21.0",
     "next": "16.5.0",
     "pg": "^8.23.1",
     "react": "19.3.1",
