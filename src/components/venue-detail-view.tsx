@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useTodayIsoDate, VenueBookingForm } from "@/components/booking-forms";
+import { OsmMap } from "@/components/ui/osm-map";
 import {
   createVenueBookingSummary,
   loadFavorites,
@@ -31,6 +32,7 @@ import {
   buildContextQuery,
   formatEventDate,
   formatPesos,
+  getCityCoordinates,
   getVenueCategoryLabel,
 } from "@/lib/format";
 import type { BookingFormStatus, VenueBookingPayload, VenueDetail } from "@/lib/types";
@@ -326,6 +328,9 @@ export function VenueDetailView({
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${venue.address}, ${venue.city}, Cebu`,
   )}`;
+  const cityCoords = getCityCoordinates(venue.city);
+  const venueLat = venue.lat ?? cityCoords.lat;
+  const venueLng = venue.lng ?? cityCoords.lng;
 
   return (
     <main id="main-content" className="page-shell container">
@@ -576,20 +581,49 @@ export function VenueDetailView({
 
           <section className="detail-section" aria-labelledby="venue-location-title">
             <h2 id="venue-location-title">Location in Metro Cebu</h2>
-            <div className="location-preview-card">
-              <div>
-                <strong>{venue.city}</strong>
-                <p style={{ margin: "4px 0 0", fontSize: "0.9rem" }}>{venue.address}</p>
-              </div>
-              <a
-                href={mapsHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="secondary-button-pill"
+            <div className="location-preview-card" style={{ display: "grid", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                  width: "100%",
+                }}
               >
-                <MapPin size={14} aria-hidden="true" />
-                Open in Maps
-              </a>
+                <div>
+                  <strong>{venue.city}</strong>
+                  <p style={{ margin: "4px 0 0", fontSize: "0.9rem" }}>{venue.address}</p>
+                </div>
+                <a
+                  href={mapsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="secondary-button-pill"
+                >
+                  <MapPin size={14} aria-hidden="true" />
+                  Open in Maps
+                </a>
+              </div>
+              <div style={{ width: "100%" }}>
+                <OsmMap
+                  markers={[
+                    {
+                      id: venue.id,
+                      slug: venue.slug,
+                      title: venue.name,
+                      subtitle: venue.address,
+                      priceLabel: formatPesos(venue.pricePerDayCentavos),
+                      lat: venueLat,
+                      lng: venueLng,
+                    },
+                  ]}
+                  selectedId={venue.id}
+                  height={220}
+                  initialZoom={14}
+                />
+              </div>
             </div>
           </section>
 

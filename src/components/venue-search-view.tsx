@@ -7,7 +7,6 @@ import {
   Building2,
   CalendarDays,
   Heart,
-  List,
   Map as MapIcon,
   MapPin,
   RotateCcw,
@@ -24,11 +23,14 @@ import {
 } from "@/lib/booking-draft";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { OsmMap } from "@/components/ui/osm-map";
+import type { OsmMapMarker } from "@/components/ui/osm-map";
 import { DEMO_DATES } from "@/lib/fixtures";
 import {
   buildContextQuery,
   formatEventDate,
   formatPesos,
+  getCityCoordinates,
   isMetroCebuCity,
   isVenueCategory,
   METRO_CEBU_CITIES,
@@ -187,8 +189,9 @@ export function VenueSearchView({
     isVenueSortOption(rawSort) ? rawSort : "featured",
   );
   const [savedOnly, setSavedOnly] = useState(rawSaved);
-  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [showMap, setShowMap] = useState(true);
   const [selectedMapVenueId, setSelectedMapVenueId] = useState<string | null>(null);
+  const [hoveredVenueId, setHoveredVenueId] = useState<string | null>(null);
 
   const lastSearchParamsRef = useRef(searchParams.toString());
   const today = useSyncExternalStore(subscribeNoop, getTodayIsoDate, getServerToday);
@@ -399,7 +402,9 @@ export function VenueSearchView({
         className="filter-bar-pill"
         onSubmit={(e) => {
           e.preventDefault();
-          applyFilters(currentFilters);
+          onFiltersChange?.(currentFilters);
+          const nextQuery = buildVenueSearchString(currentFilters, flow, null);
+          router.push(nextQuery ? `/map?${nextQuery}` : "/map");
         }}
         aria-label="Filter venues"
       >
@@ -504,26 +509,15 @@ export function VenueSearchView({
           />
         </div>
 
-        <div className="view-toggle" role="group" aria-label="View mode">
-          <button
-            type="button"
-            data-active={viewMode === "list"}
-            aria-pressed={viewMode === "list"}
-            onClick={() => setViewMode("list")}
-          >
-            <List size={15} aria-hidden="true" />
-            <span>List</span>
-          </button>
-          <button
-            type="button"
-            data-active={viewMode === "map"}
-            aria-pressed={viewMode === "map"}
-            onClick={() => setViewMode("map")}
-          >
-            <MapIcon size={15} aria-hidden="true" />
-            <span>Map</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          className="secondary-button-pill"
+          aria-pressed={showMap}
+          onClick={() => setShowMap((prev) => !prev)}
+        >
+          <MapIcon size={15} aria-hidden="true" />
+          <span>{showMap ? "Hide map" : "Show map"}</span>
+        </button>
       </div>
 
       <div className="category-pills-row" role="group" aria-label="Venue categories">
@@ -619,91 +613,21 @@ export function VenueSearchView({
           </div>
         </section>
       ) : (
-        <>
-          <div className="results-summary-bar">
-            <h2>
-              {resolvedState.data.length}{" "}
-              {resolvedState.data.length === 1 ? "venue available" : "venues available"}
-            </h2>
-            {unavailableCount > 0 && date ? (
-              <p className="results-muted">
-                {unavailableCount} {unavailableCount === 1 ? "venue" : "venues"} unavailable for{" "}
-                {formatEventDate(date)}
-              </p>
-            ) : null}
-          </div>
+        <div className="venues-split-layout" data-map-open={showMap}>
+          <div>
+            <div className="results-summary-bar">
+              <h2>
+                {resolvedState.data.length}{" "}
+                {resolvedState.data.length === 1 ? "venue available" : "venues available"}
+              </h2>
+              {unavailableCount > 0 && date ? (
+                <p className="results-muted">
+                  {unavailableCount} {unavailableCount === 1 ? "venue" : "venues"} unavailable for{" "}
+                  {formatEventDate(date)}
+                </p>
+              ) : null}
+            </div>
 
-          {viewMode === "map" ? (
-            <section className="map-panel" aria-label="Metro Cebu venues map">
-              <div className="map-pins-row" role="group" aria-label="Venue location pins">
-                {resolvedState.data.map((venue) => {
-                  const activeVenue =
-                    resolvedState.data.find((v) => v.id === selectedMapVenueId) ??
-                    resolvedState.data[0];
-                  const isActive = activeVenue?.id === venue.id;
-                  return (
-                    <button
-                      key={venue.id}
-                      type="button"
-                      className="map-pin"
-                      data-active={isActive}
-                      aria-pressed={isActive}
-                      onClick={() => setSelectedMapVenueId(venue.id)}
-                    >
-                      <MapPin size={14} aria-hidden="true" />
-                      <span>
-                        {venue.city} · {venue.name} ({formatPesos(venue.pricePerDayCentavos)})
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {(() => {
-                const selectedVenue =
-                  resolvedState.data.find((v) => v.id === selectedMapVenueId) ??
-                  resolvedState.data[0];
-                if (!selectedVenue) {
-                  return null;
-                }
-                const addressText =
-                  "address" in selectedVenue && typeof selectedVenue.address === "string"
-                    ? selectedVenue.address
-                    : selectedVenue.city;
-                return (
-                  <article className="location-preview-card" aria-label={selectedVenue.name}>
-                    <img
-                      src={selectedVenue.imageUrl}
-                      alt={selectedVenue.name}
-                      className="location-preview-thumb"
-                    />
-                    <div className="location-preview-copy">
-                      <div className="listing-card-title-row">
-                        <h3>{selectedVenue.name}</h3>
-                        <span className="rating-badge">
-                          <Star size={12} aria-hidden="true" />
-                          <span>{selectedVenue.rating.toFixed(1)}</span>
-                          <span>({selectedVenue.reviewCount})</span>
-                        </span>
-                      </div>
-                      <p className="listing-card-sub">
-                        {addressText} · Up to {selectedVenue.capacity} guests
-                      </p>
-                      <p className="listing-card-price">
-                        {formatPesos(selectedVenue.pricePerDayCentavos)} / day
-                      </p>
-                      <Link
-                        href={`/venues/${selectedVenue.slug}${detailQuery}`}
-                        className="primary-button-pill"
-                      >
-                        View venue
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })()}
-            </section>
-          ) : (
             <div className="card-grid-3">
               {resolvedState.data.map((venue) => {
                 const favorited = favoriteIds.includes(venue.id);
@@ -712,6 +636,8 @@ export function VenueSearchView({
                     key={venue.id}
                     href={`/venues/${venue.slug}${detailQuery}`}
                     className="listing-card"
+                    onMouseEnter={() => setHoveredVenueId(venue.id)}
+                    onMouseLeave={() => setHoveredVenueId(null)}
                   >
                     <div className="listing-card-photo">
                       <img src={venue.imageUrl} alt={venue.name} />
@@ -750,8 +676,38 @@ export function VenueSearchView({
                 );
               })}
             </div>
-          )}
-        </>
+          </div>
+
+          {showMap ? (
+            <aside className="venues-map-col" aria-label="Metro Cebu venues map">
+              <OsmMap
+                markers={resolvedState.data.map((venue): OsmMapMarker => {
+                  const coords =
+                    typeof venue.lat === "number" && typeof venue.lng === "number"
+                      ? { lat: venue.lat, lng: venue.lng }
+                      : getCityCoordinates(venue.city);
+                  return {
+                    id: venue.id,
+                    slug: venue.slug,
+                    title: venue.name,
+                    subtitle: `${venue.city} · Up to ${venue.capacity} guests`,
+                    priceLabel: formatPesos(venue.pricePerDayCentavos),
+                    imageUrl: venue.imageUrl,
+                    lat: coords.lat,
+                    lng: coords.lng,
+                    href: `/venues/${venue.slug}${detailQuery}`,
+                  };
+                })}
+                selectedId={selectedMapVenueId}
+                hoveredId={hoveredVenueId}
+                onSelectMarker={setSelectedMapVenueId}
+                height={520}
+                initialZoom={12}
+                interactive
+              />
+            </aside>
+          ) : null}
+        </div>
       )}
 
       <aside className="context-callout" aria-label="Plan both information">

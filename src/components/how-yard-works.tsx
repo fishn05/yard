@@ -3,8 +3,7 @@ import Link from "next/link";
 const ENTRY_PATHS = [
   {
     title: "Need a venue?",
-    description:
-      "Search by date, city and guest count. Pick a space and confirm your booking.",
+    description: "Search by date, city and guest count. Choose a space and request a quote.",
     action: "Find a venue",
     href: "/venues",
   },
@@ -25,6 +24,14 @@ const ENTRY_PATHS = [
 ] as const;
 
 const CONTEXT_NOTES = [
+  {
+    title: "Request. Review. Confirm.",
+    body: "The business sends a final quote and its own terms. You accept it, then Yard rechecks availability and reserves the date and quantity. Pending requests do not hold stock.",
+  },
+  {
+    title: "Coordinate directly.",
+    body: "Arrange payment, delivery and fulfilment with the business. Yard collects no rental payment; confirmation is not a payment receipt.",
+  },
   {
     title: "Book only what you need.",
     body: "Venues and equipment are searched and booked separately. There are no forced packages.",
