@@ -28,10 +28,7 @@ export async function GET(
   const parsedSlug = slugSchema.safeParse(slug);
 
   if (!parsedSlug.success) {
-    return NextResponse.json(
-      { error: formatZodError(parsedSlug.error) },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: formatZodError(parsedSlug.error) }, { status: 400 });
   }
 
   try {
@@ -96,9 +93,6 @@ export async function GET(
       { status: 200 },
     );
   } catch {
-    return NextResponse.json(
-      { error: "Unable to complete request right now." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Unable to complete request right now." }, { status: 500 });
   }
 }
